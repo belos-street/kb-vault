@@ -1176,6 +1176,10 @@ a.lesson-link:hover {
   background: var(--accent);
 }
 
+.topic-block {
+  margin-top: 20px;
+}
+
 @media (max-width: 640px) {
   .shell {
     padding: 36px 18px 80px;

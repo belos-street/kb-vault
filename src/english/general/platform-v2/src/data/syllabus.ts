@@ -15,7 +15,7 @@ const pilotLessons: LessonMeta[] = [
     title: 'The Night Bus',
     tagline: '末班车上的人：习惯与正在发生，怎么分开说。',
     topic: 'travel-place',
-    live: false
+    live: true
   },
   {
     id: 'p03',
@@ -23,7 +23,7 @@ const pilotLessons: LessonMeta[] = [
     title: 'The Library Hold Queue',
     tagline: '一本书到你手里之前：用被动语态讲清一个流程。',
     topic: 'society-culture',
-    live: false
+    live: true
   },
   {
     id: 'p04',
@@ -31,7 +31,7 @@ const pilotLessons: LessonMeta[] = [
     title: 'The Rooftop Garden',
     tagline: '楼顶的一方土：比较、数量与存在。',
     topic: 'science-nature',
-    live: false
+    live: true
   },
   {
     id: 'p05',
@@ -39,7 +39,7 @@ const pilotLessons: LessonMeta[] = [
     title: 'The Walk-In Clinic',
     tagline: '一次小病：建议、可能与条件。',
     topic: 'society-culture',
-    live: false
+    live: true
   },
   {
     id: 'p06',
@@ -47,7 +47,7 @@ const pilotLessons: LessonMeta[] = [
     title: 'The Sunday Market',
     tagline: '周末市场：把一次经历讲成一段过去。',
     topic: 'travel-place',
-    live: false
+    live: true
   }
 ]
 

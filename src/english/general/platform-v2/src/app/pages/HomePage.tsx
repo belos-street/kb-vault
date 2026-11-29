@@ -16,6 +16,7 @@ import {
   listReadings,
   readingsOn,
   recentReadingWords,
+  recentTopicWords,
   removeReading,
   storageAvailable,
   submittedLessonCount,
@@ -55,6 +56,12 @@ export function HomePage() {
     () => ledgerPatternCounts(7).slice(0, 3),
     [version]
   )
+  const topicStats = useMemo(() => recentTopicWords(7), [today, version])
+  const techWords =
+    topicStats.find((item) => item.topic === 'tech-work')?.words ?? 0
+  const techShare =
+    weeklyWords === 0 ? 0 : Math.round((techWords / weeklyWords) * 100)
+  const maxTopicWords = topicStats[0]?.words ?? 1
   const submitted = useMemo(() => submittedLessonCount(), [version])
   const canStore = useMemo(() => storageAvailable(), [])
 
@@ -173,6 +180,29 @@ export function HomePage() {
           指标按滚动 7 天结算：最近 7 天 {weeklyWords} / {WEEKLY_TARGET}{' '}
           词。单日不足不算失败。
         </p>
+        {topicStats.length > 0 && (
+          <div className="topic-block">
+            <p className="stat-label">最近 7 天主题（技术类 {techShare}%）</p>
+            <ul className="count-list">
+              {topicStats.map((item) => (
+                <li className="count-item" key={item.topic}>
+                  <span>{topicLabels[item.topic]}</span>
+                  <span className="count-bar">
+                    <span
+                      style={{
+                        width: `${Math.min(100, (item.words / maxTopicWords) * 100)}%`
+                      }}
+                    />
+                  </span>
+                  <span className="muted">{item.words} 词</span>
+                </li>
+              ))}
+            </ul>
+            {techShare < 20 && (
+              <p className="muted">技术类低于 20%，下周换 1~2 个技术来源。</p>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="home-block" aria-labelledby="home-log">

@@ -4,6 +4,7 @@ import {
   errorTagLabels,
   errorTags,
   findPatternKey,
+  patternKeys,
   type ErrorTag
 } from '../../data/tags.ts'
 import {
@@ -138,9 +139,13 @@ export function ReviewPage() {
                       value={entry.tag}
                       onChange={(event) => {
                         const nextTag = event.target.value as ErrorTag
+                        const currentPattern = findPatternKey(entry.patternKey)
                         updateLedgerEntry(entry.id, {
                           tag: nextTag,
-                          patternKey: defaultPatternKeyForTag(nextTag)
+                          patternKey:
+                            currentPattern?.tag === nextTag
+                              ? entry.patternKey
+                              : defaultPatternKeyForTag(nextTag)
                         })
                         setVersion((value) => value + 1)
                       }}>
@@ -149,6 +154,23 @@ export function ReviewPage() {
                           {errorTagLabels[tag]}
                         </option>
                       ))}
+                    </select>
+                    <select
+                      className="tag-select"
+                      value={entry.patternKey}
+                      onChange={(event) => {
+                        updateLedgerEntry(entry.id, {
+                          patternKey: event.target.value
+                        })
+                        setVersion((value) => value + 1)
+                      }}>
+                      {patternKeys
+                        .filter((item) => item.tag === entry.tag)
+                        .map((item) => (
+                          <option value={item.id} key={item.id}>
+                            {item.label}
+                          </option>
+                        ))}
                     </select>
                     <span className="muted">
                       {pattern?.label ?? entry.patternKey} · 第{' '}

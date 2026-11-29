@@ -5,7 +5,7 @@
 
 ## 当前状态
 
-- 试点单元：Unit 01 · 城市醒来 / A City Wakes Up（6 讲，已上线 1 讲）
+- 试点单元：Unit 01 · 城市醒来 / A City Wakes Up（6 讲全部上线，精读 1113 词）
 - 平台：`platform-v2/`（React + TypeScript 内容模块 + Zod 构建期校验）
 - 入口：`#/` 今日页、`#/lesson/p01` 精读页、`#/grammar` 语法卡、`#/review` 复习
 - 闭环：先写 → 逐句 diff → 预填标签入台账 → 1/3/7/14 天回来（只有复述/检查任务入账，自由写只对照）

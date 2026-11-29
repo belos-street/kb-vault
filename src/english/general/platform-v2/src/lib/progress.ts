@@ -1,4 +1,9 @@
-import type { LedgerEntry, ReadingDraft, ReadingEntry } from '../data/types.ts'
+import type {
+  LedgerEntry,
+  ReadingDraft,
+  ReadingEntry,
+  Topic
+} from '../data/types.ts'
 import { ledgerEntrySchema, readingEntrySchema } from '../schema/content.ts'
 import { todayKey } from './dates.ts'
 import { initialReviewDate, isDue, nextReviewDate } from './review.ts'
@@ -335,6 +340,27 @@ export function recentReadingWords(days: number): number {
     .reduce((total, entry) => total + entry.words, 0)
 }
 
+/** 最近 N 天各主题的泛读词数与篇数；用来检查 §2.4 的周配比 */
+export function recentTopicWords(
+  days: number
+): Array<{ topic: Topic; words: number; count: number }> {
+  const cutoff = new Date()
+  cutoff.setDate(cutoff.getDate() - (days - 1))
+  const from = todayKey(cutoff)
+  const totals = new Map<Topic, { words: number; count: number }>()
+  for (const entry of readStore().readings) {
+    if (entry.date < from) continue
+    const current = totals.get(entry.topic) ?? { words: 0, count: 0 }
+    totals.set(entry.topic, {
+      words: current.words + entry.words,
+      count: current.count + 1
+    })
+  }
+  return [...totals.entries()]
+    .map(([topic, value]) => ({ topic, ...value }))
+    .sort((left, right) => right.words - left.words)
+}
+
 export function exportStore(): string {
   return JSON.stringify(readStore(), null, 2)
 }
@@ -437,7 +463,7 @@ export function addLedgerEntry(input: LedgerInput): LedgerEntry {
 
 export function updateLedgerEntry(
   id: string,
-  patch: { tag: LedgerEntry['tag']; patternKey: string }
+  patch: Partial<Pick<LedgerEntry, 'tag' | 'patternKey'>>
 ): boolean {
   const store = readStore()
   let found = false
@@ -446,8 +472,10 @@ export function updateLedgerEntry(
     found = true
     return {
       ...entry,
-      tag: patch.tag,
-      patternKey: patch.patternKey,
+      ...(patch.tag === undefined ? {} : { tag: patch.tag }),
+      ...(patch.patternKey === undefined
+        ? {}
+        : { patternKey: patch.patternKey }),
       tagSource: 'manual'
     }
   })
