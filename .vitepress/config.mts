@@ -59,6 +59,7 @@ export default withMermaid(
     srcExclude: [
       '**/skills/**', // 不收录 agent skill 文档（如 pixi/skills），想收录就删掉这行
       '**/playground-work/**', // 练习答题副本（gitignore 的本地工作区，不是站点内容）
+      '**/archive/**', // 统一跳过归档目录（不再维护的旧版内容）
       // 通用英语旧版课程与平台（已归档，不维护）——整目录排除
       'english/general/archive/**',
       // 通用英语新平台（React SPA，独立构建部署）——精确路径排除
@@ -72,6 +73,8 @@ export default withMermaid(
       'mathematics/calculus/platform/**',
       // AI Agent 全栈讲义（React SPA，独立构建部署）——精确路径排除
       'artificial-intelligence/agent/full-stack/docs/**',
+      // ML / DL / NLP 原理层（React SPA，独立构建部署）——精确路径排除
+      'artificial-intelligence/machine-learning/docs/**',
       '**/node_modules/**',
       '**/assets/.gitkeep',
       '**/{package.json,bun.lock,tsconfig.json,.oxlintrc.json,.oxfmtrc.jsonc,vite.config.ts}',

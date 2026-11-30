@@ -20,6 +20,7 @@ const EXCLUDED_DIRS = new Set([
   'venv',
   'skills',
   'playground-work', // 练习答题副本（gitignore 的本地工作区）
+  'archive', // 统一跳过归档目录（不再维护的旧版内容）
 ])
 
 // 路径级排除：只排这几处（SPA 项目，独立构建部署）。
@@ -29,7 +30,9 @@ const EXCLUDED_PATHS = new Set([
   'english/general/archive',
   'english/general/platform-v2',
   'english/grammar/playground',
-  'english/grammar-course/platform'
+  'english/grammar-course/platform',
+  // ML 原理层：HTML 版独立构建部署（归档目录由全局 archive 规则跳过）
+  'artificial-intelligence/machine-learning/docs'
 ])
 
 // 目录显示名映射（未命中的目录用「去数字前缀的原名」）
