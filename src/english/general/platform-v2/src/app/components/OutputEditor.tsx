@@ -4,6 +4,7 @@ import {
   errorTagLabels,
   errorTags,
   findPatternKey,
+  patternKeys,
   type ErrorTag
 } from '../../data/tags.ts'
 import type { OutputTask } from '../../data/types.ts'
@@ -47,6 +48,9 @@ export function OutputEditor({
   )
   const [checked, setChecked] = useState<number[]>([])
   const [chosenTags, setChosenTags] = useState<Record<number, ErrorTag>>({})
+  const [chosenPatterns, setChosenPatterns] = useState<Record<number, string>>(
+    {}
+  )
   const [ledgerVersion, setLedgerVersion] = useState(0)
 
   const wordCount =
@@ -75,6 +79,7 @@ export function OutputEditor({
     setDraft(value)
     // 句子变了，之前按行号选的标签就不再对应，交回预填
     setChosenTags({})
+    setChosenPatterns({})
     saveDraft(lessonId, task.id, value)
   }
 
@@ -151,13 +156,15 @@ export function OutputEditor({
                   ? savedEntries.get(`${lessonId}|${mine}|${target}`)
                   : undefined
               const tag = savedEntry?.tag ?? chosen ?? suggestion?.tag
+              const chosenPattern = chosenPatterns[index]
               const patternKey = savedEntry
                 ? savedEntry.patternKey
-                : suggestion
-                  ? chosen === undefined || chosen === suggestion.tag
-                    ? suggestion.patternKey
-                    : defaultPatternKeyForTag(chosen)
-                  : undefined
+                : (chosenPattern ??
+                  (suggestion
+                    ? chosen === undefined || chosen === suggestion.tag
+                      ? suggestion.patternKey
+                      : defaultPatternKeyForTag(chosen)
+                    : undefined))
               const saved = savedEntry !== undefined
 
               return (
@@ -199,10 +206,19 @@ export function OutputEditor({
                             value={tag}
                             onChange={(event) => {
                               const nextTag = event.target.value as ErrorTag
+                              const currentPattern = patternKey
+                                ? findPatternKey(patternKey)
+                                : undefined
+                              const nextPattern =
+                                currentPattern?.tag === nextTag
+                                  ? patternKey
+                                  : defaultPatternKeyForTag(nextTag)
                               if (savedEntry) {
                                 updateLedgerEntry(savedEntry.id, {
                                   tag: nextTag,
-                                  patternKey: defaultPatternKeyForTag(nextTag)
+                                  patternKey:
+                                    nextPattern ??
+                                    defaultPatternKeyForTag(nextTag)
                                 })
                                 setLedgerVersion((value) => value + 1)
                                 return
@@ -211,6 +227,17 @@ export function OutputEditor({
                                 ...current,
                                 [index]: nextTag
                               }))
+                              setChosenPatterns((current) => {
+                                const next = { ...current }
+                                if (suggestion && nextTag === suggestion.tag) {
+                                  delete next[index]
+                                } else {
+                                  next[index] =
+                                    nextPattern ??
+                                    defaultPatternKeyForTag(nextTag)
+                                }
+                                return next
+                              })
                             }}>
                             {errorTags.map((value) => (
                               <option value={value} key={value}>
@@ -218,10 +245,35 @@ export function OutputEditor({
                               </option>
                             ))}
                           </select>
+                          <select
+                            className="tag-select"
+                            value={patternKey}
+                            onChange={(event) => {
+                              const nextPattern = event.target.value
+                              if (savedEntry) {
+                                updateLedgerEntry(savedEntry.id, {
+                                  patternKey: nextPattern
+                                })
+                                setLedgerVersion((value) => value + 1)
+                                return
+                              }
+                              setChosenPatterns((current) => ({
+                                ...current,
+                                [index]: nextPattern
+                              }))
+                            }}>
+                            {patternKeys
+                              .filter((pattern) => pattern.tag === tag)
+                              .map((pattern) => (
+                                <option value={pattern.id} key={pattern.id}>
+                                  {pattern.label}
+                                </option>
+                              ))}
+                          </select>
                           <span className="muted">
                             {saved
-                              ? '已入账，可改标签或删除'
-                              : `${findPatternKey(patternKey)?.label} · 预填：${suggestion.reason}`}
+                              ? '已入账，可改标签、结构或删除'
+                              : `预填：${suggestion.reason}`}
                           </span>
                           {savedEntry ? (
                             <button
@@ -245,7 +297,10 @@ export function OutputEditor({
                                   tag,
                                   patternKey,
                                   tagSource:
-                                    chosen === undefined ? 'prefill' : 'manual'
+                                    chosen === undefined &&
+                                    chosenPattern === undefined
+                                      ? 'prefill'
+                                      : 'manual'
                                 })
                                 setLedgerVersion((value) => value + 1)
                               }}>

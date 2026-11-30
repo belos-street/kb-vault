@@ -14,6 +14,7 @@ export function PassagePlayer({
   const [showText, setShowText] = useState(false)
   const [showZh, setShowZh] = useState(false)
   const [rate, setRate] = useState(0.9)
+  const [blindIndex, setBlindIndex] = useState(0)
   const {
     supported,
     speaking,
@@ -44,6 +45,13 @@ export function PassagePlayer({
     const sentence = sentences[index]
     if (!sentence) return
     void speakOne(sentence.en, index, rate)
+  }
+
+  const playBlindSentence = (index: number) => {
+    const sentence = sentences[index]
+    if (!sentence) return
+    setBlindIndex(index)
+    handleSentence(index)
   }
 
   return (
@@ -135,6 +143,35 @@ export function PassagePlayer({
       ) : (
         <div className="blind-listen">
           <p>文本已隐藏。先听一遍，再点「看文本」。</p>
+          <div className="drill-actions">
+            <button
+              className="btn btn-ghost"
+              type="button"
+              disabled={blindIndex === 0}
+              onClick={() => playBlindSentence(Math.max(0, blindIndex - 1))}>
+              上一句
+            </button>
+            <button
+              className="btn btn-ink"
+              type="button"
+              onClick={() => playBlindSentence(blindIndex)}>
+              重听本句
+            </button>
+            <button
+              className="btn btn-ghost"
+              type="button"
+              disabled={blindIndex >= sentences.length - 1}
+              onClick={() =>
+                playBlindSentence(
+                  Math.min(sentences.length - 1, blindIndex + 1)
+                )
+              }>
+              下一句
+            </button>
+          </div>
+          <p className="muted">
+            第 {blindIndex + 1} / {sentences.length} 句
+          </p>
         </div>
       )}
     </section>
