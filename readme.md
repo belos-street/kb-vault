@@ -23,7 +23,7 @@
 
 **不在这个仓库放**：业务代码、公司项目、配置文件密钥、大文件。
 
-`src/` 下的 Markdown 由 VitePress 构建成站点：侧边栏 / 导航按目录树自动生成，支持 Obsidian 双链、Mermaid、LaTeX 与本地全文搜索；英语、数学、Agent 等练习平台是独立构建的 React SPA，挂在同一站点的子路径下。
+`src/` 下的 Markdown 由 VitePress 构建成站点：侧边栏 / 导航按目录树自动生成，支持 Obsidian 双链、Mermaid、LaTeX 与本地全文搜索；英语、数学、Agent、ML 原理等练习平台是独立构建的 React SPA，挂在同一站点的子路径下。
 
 ***
 
@@ -67,7 +67,7 @@ git push origin dev
 
 ## 在线站点
 
-知识库主站与 5 个配套学习平台统一发布在 GitHub Pages，共用 `https://belos-street.github.io/kb-vault/` 前缀：
+知识库主站与 6 个配套学习平台统一发布在 GitHub Pages，共用 `https://belos-street.github.io/kb-vault/` 前缀：
 
 | 子路径            | 平台                                                 | 说明                                                            |
 | -------------- | -------------------------------------------------- | ------------------------------------------------------------- |
@@ -77,6 +77,7 @@ git push origin dev
 | `/grammar-course/` | [grammar-course](https://belos-street.github.io/kb-vault/grammar-course/) | 语法微课平台：以微课为单位组织的语法课程                                          |
 | `/calculus/`   | [calculus](https://belos-street.github.io/kb-vault/calculus/) | 高等数学（数二）学习台：讲义 + 可交互函数图像演示 + 分步练习                              |
 | `/agent-fullstack/` | [agent-fullstack](https://belos-street.github.io/kb-vault/agent-fullstack/) | AI Agent 全栈讲义（React 交互版）                                       |
+| `/ml-principles/` | [ml-principles](https://belos-street.github.io/kb-vault/ml-principles/) | ML / DL / NLP 原理层（React 交互版）                                  |
 
 ***
 
@@ -85,7 +86,7 @@ git push origin dev
 推送到 `main`（改动命中 `src/**`、`.vitepress/**`、`package.json` 或 workflow 自身）时自动触发 [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml)，也可在 Actions 页 `workflow_dispatch` 手动执行：
 
 1. 用 `oven-sh/setup-bun@v2` 安装 Bun，装依赖后 VitePress 构建知识库主站
-2. 依次构建 5 个子应用：各自跑 `validate` / 类型检查 / lint / 测试，再以 `--base=/kb-vault/<name>/` 构建
+2. 依次构建 6 个子应用：各自跑 `validate` / 类型检查 / lint（有测试的再跑测试），再按各自的 `/kb-vault/<name>/` base 构建
 3. 子应用产物汇总进 `.vitepress/dist` 的对应子目录，整体上传并发布到 GitHub Pages
 
 ***
