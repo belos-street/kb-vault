@@ -329,7 +329,7 @@ test('只在一路出现也能进融合：单通道文档不被丢', () => { /* 
 - [Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods（Cormack et al., 2009）](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf) —— RRF 的原始论文（用排名融合的出处）
 - [Qdrant：混合检索 + RRF 官方实践](https://qdrant.tech/articles/hybrid-search/) —— 生产级 dense/sparse/RRF 的工程化写法（kb-agent 的技术栈同源）
 - [余弦相似度 | Wikipedia](https://en.wikipedia.org/wiki/Cosine_similarity) —— 归一化退化成点积的数学依据
-- [原理册 04-2《Embedding 与相似度》](../../machine-learning/doc/04-NLP基础/02-Embedding与相似度.md) —— 真 embedding 与「余弦 vs 欧氏」的原理前置
+- [原理册 04-2《Embedding 与相似度》](https://belos-street.github.io/kb-vault/ml-principles/#/lesson/m4-2) —— 真 embedding 与「余弦 vs 欧氏」的原理前置
 - [03 模块 readme（三件套规划与验收）](../../readme.md) —— 三件套总纲、练习递进线、验收产出
 
 ---

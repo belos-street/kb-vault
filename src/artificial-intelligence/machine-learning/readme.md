@@ -1,5 +1,7 @@
 # ML / DL / NLP 原理层 — 面向全栈工程师的 AI 系统能力升级路线
 
+> 📦 **维护状态**：Markdown 版 `archive/doc/` 已归档，不再更新；后续维护在同目录 `docs/`（React + Vite HTML 平台，支持数据块、SVG、KaTeX、Mermaid、交互 demo）。
+>
 > 从「会用 LangChain」升级到「能设计下一代 AI 应用」。全程围绕 **理解原理 → 优化 RAG/Agent → 技术选型**，不卷模型训练、不卷调参、不卷炼丹。
 
 ---
@@ -9,7 +11,7 @@
 | 项目 | 内容 |
 |------|------|
 | 目标读者 | 前端 Leader / 全栈工程师 / Agent 开发工程师（CS 专业，阶段 1 已完成） |
-| 前置要求 | 阶段 1「AI 应用落地栈」已完成（RAG / Agent / LangChain / MCP / 向量库已上手）；TS/Node 为主力语言；Python 只需脚本阅读与运行能力；数学按需补直觉 |
+| 前置要求 | 阶段 1「AI 应用落地栈」已完成（RAG / Agent / LangChain / MCP / 向量库已上手）；TS/Node 为主力语言；教程代码统一用 Python，能读会跑即可；数学按需补直觉 |
 | 学习目标 | 懂原理的 AI 应用架构师：能解释 AI 现象、优化 RAG/Agent、独立完成模型与检索选型 |
 | 面试目标 | 面试能答、评审能讲：能向算法团队提出有效问题；讲清每条选型理由与取舍 |
 
@@ -32,7 +34,7 @@
 | # | 原则 | 说明 |
 |---|------|------|
 | 1 | 一个概念回答三个问题 | 它是什么（直觉）？为什么有效（类比，不推公式）？和我的 AI 应用什么关系（落到场景）？ |
-| 2 | 最小案例验证原理 | 每个原理用 ≤10 行代码跑通；**能留在 TypeScript 就不切 Python**（transformers.js 等） |
+| 2 | 最小案例验证原理 | 每个原理用 ≤10 行 Python 代码跑通；不为省语言切换牺牲可运行性 |
 | 3 | 锚定核心场景 | 每个知识点必须能回答：「这对优化 RAG/Agent 有什么用？」 |
 | 4 | 源码靶子优先 | 每个模块读一个最小实现（micrograd / minbpe / nanoGPT），用读代码代替刷教程 |
 
@@ -89,7 +91,7 @@ graph LR
 
 ## 6. 模块详解
 
-> 两级结构：**模块**为契约单元（含练习 / 面试 / 验收）；每个模块尾部的「篇目拆分」是写作单元——每篇 30-60 分钟一篇文档，**落盘路径固定为 `doc/NN-模块名/01-xxx.md`**（如 `doc/05-大语言模型原理/01-Next-Token与采样.md`），与阶段 1 的 `agent-fullstack/doc/01-…/` 惯例对齐。前置列中的 `M-P` 指「第 M 模块第 P 篇」。
+> 两级结构：**模块**为契约单元（含练习 / 面试 / 验收）；每个模块尾部的「篇目拆分」是写作单元——每篇 30-60 分钟一篇文档，**落盘路径固定为 `archive/doc/NN-模块名/01-xxx.md`**（如 `archive/doc/05-大语言模型原理/01-Next-Token与采样.md`），与阶段 1 的 `agent-fullstack/doc/01-…/` 惯例对齐。前置列中的 `M-P` 指「第 M 模块第 P 篇」。
 
 ### 01-ML全景概览（认知层 · 无代码）
 
@@ -105,7 +107,7 @@ graph LR
 | 参考链接 | — |
 | 验收产出 | 5 分钟内、不用术语给非技术同事讲清「ML 在学什么、和你的 Agent 有什么关系」 |
 
-**篇目拆分**（每篇 30-60 分钟，写作时落盘为 `doc/01-ML全景概览/01-xxx.md`）
+**篇目拆分**（每篇 30-60 分钟，写作时落盘为 `archive/doc/01-ML全景概览/01-xxx.md`）
 
 | 篇 | 篇名 | 一句话定位 | 前置 | 靶子 |
 |----|------|-----------|------|------|
@@ -138,15 +140,15 @@ graph LR
 
 | 要素 | 内容 |
 |------|------|
-| 一句话定位 | 掌握「最短代码验证原理」的工具能力（工具层先玩出感觉，机理留到 04 讲），同时守住 TS 主场 |
+| 一句话定位 | 掌握「最短代码验证原理」的 Python 工具能力（工具层先玩出感觉，机理留到 04 讲） |
 | 预计时间 | 3-4 天 |
-| 核心知识点 | Tensor 与广播；`autograd.grad` 自动微分；`nn.Embedding` / `softmax` / `matmul` 常用算子；何时用 PyTorch、何时用 [transformers.js](https://huggingface.co/docs/transformers.js) |
+| 核心知识点 | Tensor 与广播；`autograd.grad` 自动微分；`nn.Embedding` / `softmax` / `matmul` 常用算子；PyTorch / NumPy / 纯 Python 的工具边界 |
 | 源码靶子 | 同一个「反向传播」：对比 micrograd（02 已读）与 PyTorch autograd 两套实现 |
 | 最小案例 | 3 个 10 行案例：Embedding 查表、softmax 归一化、cosine 相似度 |
 | 练习 | 要求：用 torch 3 行实现 cosine，与欧氏距离对比同一对句子的分数差异并解释。提示：先验证「单位向量下两者排序等价」，再换不同长度向量，观察排序何时分叉。预期：能回答「为什么文本检索常选 cosine（对向量长度不敏感）」 |
 | 面试问答 | ①Embedding 层训练出来的是什么；②为什么打分前要 softmax。示范：问：Embedding 层训练出来的是什么？答：是一张可学习的查表（每个 token 一行向量）；训练目标让「上下文相似的 token 向量相近」，推理时按 token id 查出对应向量 |
-| 对比板块 | PyTorch（本地最小实验）vs transformers.js（浏览器 / Node 推理） |
-| 参考链接 | [PyTorch autograd 教程](https://pytorch.org/tutorials/beginner/blitz/autograd_tutorial.html)；[transformers.js 文档](https://huggingface.co/docs/transformers.js) |
+| 对比板块 | PyTorch（验证梯度）vs NumPy（数值对照）vs 纯 Python（零依赖演示） |
+| 参考链接 | [PyTorch autograd 教程](https://pytorch.org/tutorials/beginner/blitz/autograd_tutorial.html)；[NumPy 官方文档](https://numpy.org/doc/stable/) |
 | 验收产出 | 3 个最小案例脱离教程重写（允许查 API 速查表），重点讲清流程而非背 Python 语法 |
 
 **篇目拆分**
@@ -154,7 +156,7 @@ graph LR
 | 篇 | 篇名 | 一句话定位 | 前置 | 靶子 |
 |----|------|-----------|------|------|
 | 03-1 | 张量与自动微分 | Tensor / 广播 / autograd.grad，与 micrograd 两套实现对照 | 02-2 | micrograd vs autograd |
-| 03-2 | 三个最小案例与 TS 边界 | Embedding 查表 / softmax / cosine 各 10 行跑通；何时用 transformers.js | 03-1 | — |
+| 03-2 | 三个最小案例 | Embedding 查表 / softmax / cosine 各 10 行跑通；PyTorch / NumPy / 纯 Python 工具边界 | 03-1 | — |
 
 ### 04-NLP基础（领域层）
 
@@ -186,8 +188,8 @@ graph LR
 | 一句话定位 | 弄懂「大模型为什么聪明、又为什么胡说」，核心是注意力、next-token、采样与上下文窗口 |
 | 预计时间 | 1-1.5 周 |
 | 核心知识点 | Next-Token Prediction 训练目标；注意力机制直觉；结构化输出与工具调用的约束机理（约束采样空间）；位置编码；上下文窗口与 KV Cache 概念；temperature / top-p 采样与幻觉的关系；幻觉成因与缓解（置信度、RAG、结构化输出）；微调 vs Prompt 的边界；架构演进：Transformer O(n²) vs SSM/Mamba O(n) vs 混合架构；多模态一句话定位（视觉 / 音频 token 与文本进入同一表示空间） |
-| 源码靶子 | 主：[nanoGPT](https://github.com/karpathy/nanoGPT)（~300 行 GPT，按「注意力 → Block → GPT」逐模块读；已停维护，不影响教学价值）；备：[microgpt](https://gist.github.com/karpathy/8627fe009c40f57531cb18360106ce95)（纯 Python 零依赖 200 行全链路：分词 → 自动微分 → GPT → 训练 → 推理；有 [TS 移植版（bun 单文件、零依赖）](https://gist.github.com/snoblenet/7739055e32bffb81277b6a08d33a37ef)，可直接在 TS 主场读，原版 Python 仅作对照）；[nanochat](https://github.com/karpathy/nanochat) 仅作「生产全链路」的延伸了解，不作为逐模块读靶子 |
-| 最小案例 | nanoGPT character-level 配置训练 10 分钟观察生成质量；或 transformers.js 在浏览器跑一个小模型 |
+| 源码靶子 | 主：[nanoGPT](https://github.com/karpathy/nanoGPT)（~300 行 GPT，按「注意力 → Block → GPT」逐模块读；已停维护，不影响教学价值）；备：[microgpt](https://gist.github.com/karpathy/8627fe009c40f57531cb18360106ce95)（纯 Python 零依赖 200 行全链路：分词 → 自动微分 → GPT → 训练 → 推理）；[nanochat](https://github.com/karpathy/nanochat) 仅作「生产全链路」的延伸了解，不作为逐模块读靶子 |
+| 最小案例 | nanoGPT character-level 配置训练 10 分钟观察生成质量；或直接用 microgpt / nanoGPT 的小模型 |
 | 练习 | 要求：把 temperature 从 0.0 调到 1.5，记录输出的重复度 / 发散度并解释；再让 nanoGPT 学一个「只输出合法 JSON」的字符集任务。提示：temperature=0 时取最大概率 token（几乎确定性），越高越倾向按概率采样，低概率 token 也有机会被选中；JSON 任务先构造「必须学会的字符集合」，观察闭合括号等语法约束是否被学会。预期：能用「概率分布重缩放」解释温度与幻觉的关系 |
 | 面试问答 | ①LLM 为什么会幻觉；②上下文窗口为什么不能无限大；③RAG / 微调 / Prompt 怎么选；④Mamba 凭什么更快（复杂度直觉）。示范：问：LLM 为什么会幻觉？答：LLM 只学了「下一个 token 的概率分布」，没有事实核对机制；当采样落到分布中「合理但错误」的区域（少见事实、低概率路径）就产生幻觉；缓解：RAG 兜底、降低温度、结构化输出约束、置信度自检 |
 | 对比板块 | Transformer vs Mamba vs 混合架构（长上下文场景）；微调 vs Prompt vs RAG |
@@ -282,7 +284,7 @@ graph LR
 
 - [micrograd（自动微分，~100 行）](https://github.com/karpathy/micrograd)
 - [minbpe（BPE 分词实现）](https://github.com/karpathy/minbpe) / [tiktoken（OpenAI 官方）](https://github.com/openai/tiktoken)
-- [nanoGPT（GPT 复现，~300 行）](https://github.com/karpathy/nanoGPT)（已停维护，仍作逐模块读靶子）；[microgpt（官方 200 行全链路，备选靶子）](https://gist.github.com/karpathy/8627fe009c40f57531cb18360106ce95) + [TS 移植版（bun 单文件、零依赖）](https://gist.github.com/snoblenet/7739055e32bffb81277b6a08d33a37ef)；[nanochat（~8000 行全栈 ChatGPT，仅作生产全链路参考）](https://github.com/karpathy/nanochat)
+- [nanoGPT（GPT 复现，~300 行）](https://github.com/karpathy/nanoGPT)（已停维护，仍作逐模块读靶子）；[microgpt（官方 200 行 Python 全链路，备选靶子）](https://gist.github.com/karpathy/8627fe009c40f57531cb18360106ce95)；[nanochat（~8000 行全栈 ChatGPT，仅作生产全链路参考）](https://github.com/karpathy/nanochat)
 - [Attention Is All You Need（Transformer 原始论文）](https://arxiv.org/abs/1706.03762)
 - [Mamba（状态空间模型，arXiv 2312.00752）](https://arxiv.org/abs/2312.00752)；长上下文实测：[Transformer vs SSM 效率反转（arXiv 2507.12442）](https://arxiv.org/html/2507.12442v4)
 - [MTEB 榜单（Embedding 评测，官方为准、分数逐月更新）](https://huggingface.co/spaces/mteb/leaderboard)
@@ -290,7 +292,7 @@ graph LR
 - [Gemini Embedding 官方发布（Google Developers Blog）](https://developers.googleblog.com/gemini-embedding-available-gemini-api/)
 - [Cohere Embed v4（多模态）变更日志](https://docs.cohere.com/changelog/embed-multimodal-v4)
 - [BGE-M3（智源，混合向量）](https://huggingface.co/BAAI/bge-m3)
-- [transformers.js（浏览器 / Node 推理）](https://huggingface.co/docs/transformers.js)
+
 
 ## 12. 与阶段 1 的关系
 
@@ -300,6 +302,18 @@ graph LR
 | 内容 | RAG / Agent / LangChain / MCP | ML / DL / NLP / LLM 本质 |
 | 深度 | 调 API、搭流程 | 理解「为什么有效」「什么时候不行」 |
 | 产出 | 可运行的 AI 应用 | 能优化、能选型、能设计架构 |
-| 关系 | **前置已完成** | **当前位置，即将开始** |
+| 关系 | **前置已完成** | **已完成；HTML 版见同目录 `docs/`，`archive/doc/` 已归档** |
 
 > 学完不是让你当算法工程师，而是成为未来最稀缺的角色 —— **懂原理的 AI 应用架构师**。
+
+---
+
+## 13. HTML 学习平台（后续维护入口）
+
+`archive/doc/` 为归档的 Markdown 版，不再更新；新内容与新排版统一在同目录 `docs/`。
+
+- **技术栈**：React 19 + Vite 8 + TypeScript + KaTeX + Shiki + Mermaid + D3 + 自定义数据块
+- **内容事实源**：`docs/src/content/lesson-*.ts`；`archive/doc/` 仅历史归档，不再参与生成
+- **内容形态**：讲义以 `Block[]` 数据对象维护，支持标题 / 段落 / 列表 / 表格 / 代码 / 数学公式 / Mermaid / SVG 图 / D3 图表 / 面试问答 / 练习 / 交互 demo
+- **本地开发**：`cd docs && bun install && bun run dev`
+- **校验与构建**：`bun run check` / `bun run build`
