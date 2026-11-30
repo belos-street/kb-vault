@@ -5609,3 +5609,160 @@ body {
     flex-basis: 100%;
   }
 }
+
+/* ── 4.x 图编排实验 ───────────────────────────── */
+
+.ga-copy {
+  margin: 0 0 10px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.ga-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.ga-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: stretch;
+  margin: 10px 0 14px;
+  padding: 10px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  background: var(--paper-2);
+}
+
+.ga-node {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 76px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.ga-node small {
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.ga-node.active {
+  border-color: var(--accent);
+  background: #effbf7;
+  color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(15, 118, 110, 0.14);
+}
+
+.ga-node.muted {
+  opacity: 0.42;
+}
+
+.ga-json {
+  max-height: 280px;
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  border-radius: 6px;
+  background: #0d1b17;
+  color: #bfe4d9;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.ga-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.ga-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+.ga-table td:last-child {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-align: right;
+}
+
+.ga-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.cr-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.cr-metrics div {
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--paper-2);
+}
+
+.cr-metrics span {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.cr-metrics strong {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.cr-pick {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.cr-pick span {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.cr-pick strong {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+@media (max-width: 760px) {
+  .ga-path {
+    padding: 8px;
+  }
+
+  .ga-node {
+    min-width: 68px;
+  }
+}

@@ -13,6 +13,10 @@ import { lesson27 } from './lesson-2-7.ts'
 import { lesson31 } from './lesson-3-1.ts'
 import { lesson32 } from './lesson-3-2.ts'
 import { lesson33 } from './lesson-3-3.ts'
+import { lesson41 } from './lesson-4-1.ts'
+import { lesson42 } from './lesson-4-2.ts'
+import { lesson43 } from './lesson-4-3.ts'
+import { lesson44 } from './lesson-4-4.ts'
 
 // 讲义总表：新增讲次时在此登记，页面与 Zod 校验共用同一份数据。
 export const contents: Record<string, Record<string, Block[]>> = {
@@ -31,5 +35,11 @@ export const contents: Record<string, Record<string, Block[]>> = {
     's2-6': lesson26,
     's2-7': lesson27
   },
-  s3: { 's3-1': lesson31, 's3-2': lesson32, 's3-3': lesson33 }
+  s3: { 's3-1': lesson31, 's3-2': lesson32, 's3-3': lesson33 },
+  s4: {
+    's4-1': lesson41,
+    's4-2': lesson42,
+    's4-3': lesson43,
+    's4-4': lesson44
+  }
 }

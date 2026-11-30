@@ -32,7 +32,11 @@ export const demoIds = [
   'message-roles',
   'memory-lifecycle',
   'trace-tree',
-  'api-lifecycle'
+  'api-lifecycle',
+  'graph-anatomy',
+  'state-reducer',
+  'graph-router',
+  'checkpoint-resume'
 ] as const
 
 export type DemoId = (typeof demoIds)[number]
@@ -112,7 +116,7 @@ export interface LessonMeta {
   unchanged: string
   /** 本篇产物 */
   artifact: string
-  /** 3 条可断言结果 */
+  /** 可断言结果：至少 3 条，精讲篇建议 4 条 */
   assertions: string[]
   /** 面试可答问题 */
   interview: string[]

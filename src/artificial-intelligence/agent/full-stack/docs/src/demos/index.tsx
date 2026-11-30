@@ -1,8 +1,11 @@
 import type { DemoId } from '../data/types.ts'
 import { ApiLifecycleDemo } from './api-lifecycle.tsx'
+import { CheckpointResumeDemo } from './checkpoint-resume.tsx'
 import { ChunkLabDemo } from './chunk-lab.tsx'
 import { ContextWindowDemo } from './context-window.tsx'
 import { FrameworkRewriteDemo } from './framework-rewrite.tsx'
+import { GraphAnatomyDemo } from './graph-anatomy.tsx'
+import { GraphRouterDemo } from './graph-router.tsx'
 import { MemoryLifecycleDemo } from './memory-lifecycle.tsx'
 import { MessageRolesDemo } from './message-roles.tsx'
 import { MessageTraceDemo } from './message-trace.tsx'
@@ -15,6 +18,7 @@ import { RagEvalDemo } from './rag-eval.tsx'
 import { ReactLoopDemo } from './react-loop.tsx'
 import { RetrievalPipelineDemo } from './retrieval-pipeline.tsx'
 import { SseStreamDemo } from './sse-stream.tsx'
+import { StateReducerDemo } from './state-reducer.tsx'
 import { StructureSplitDemo } from './structure-split.tsx'
 import { TokenCostDemo } from './token-cost.tsx'
 import { ToolContractDemo } from './tool-contract.tsx'
@@ -59,5 +63,13 @@ export function Demo({ id }: { id: DemoId }) {
       return <TraceTreeDemo />
     case 'api-lifecycle':
       return <ApiLifecycleDemo />
+    case 'graph-anatomy':
+      return <GraphAnatomyDemo />
+    case 'state-reducer':
+      return <StateReducerDemo />
+    case 'graph-router':
+      return <GraphRouterDemo />
+    case 'checkpoint-resume':
+      return <CheckpointResumeDemo />
   }
 }
