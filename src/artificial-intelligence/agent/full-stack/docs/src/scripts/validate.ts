@@ -28,7 +28,11 @@ const EXPECTED_LIVE_IDS = [
   's2-7',
   's3-1',
   's3-2',
-  's3-3'
+  's3-3',
+  's4-1',
+  's4-2',
+  's4-3',
+  's4-4'
 ]
 const EXPECTED_DEPTH_COUNTS = { 精讲: 35, 速过: 13, 引子: 3 }
 const EXPECTED_MINUTES = 3600

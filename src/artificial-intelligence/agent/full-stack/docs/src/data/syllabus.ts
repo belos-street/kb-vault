@@ -440,47 +440,105 @@ export const chapters: Chapter[] = [
     id: 's4',
     label: '阶段四',
     title: 'LangGraph 图编排',
-    goal: '只引入「图」这一个新变量，用客服 v1 对比两种实现。',
+    goal: '把「图」拆成四步：结构 → 状态 → 路由 → 恢复；业务仍是项目 02 的客服系统。',
     lessons: [
-      pending({
+      lesson({
         id: 's4-1',
         number: '4.1',
         title: '从 createAgent 到图：把客服 v1 重写',
         tagline: '为什么需要显式控制流，createAgent 的边界在哪里。',
         depth: '精讲',
-        points: ['显式控制流', '图的四要素', 'createAgent 边界'],
+        points: ['显式控制流', '图的四要素', 'createAgent 边界', '工具回流边'],
+        live: true,
         variable: '图编排',
-        unchanged: '不改业务、不改工具'
+        unchanged: '不改业务、不改工具',
+        artifact: '图版客服 v2 骨架（state.ts + graph.ts）+ createAgent 对照表',
+        assertions: [
+          '`bun run demo` 第 1 个 PASS 打印 `events=agent → tools → agent`',
+          '图版 FAQ 回答包含 `3-5 个工作日`，说明工具结果被回填',
+          '删掉 `tools → agent` 回流边后，路径停在 `tools`，不再进入第二轮 agent'
+        ],
+        interview: [
+          'LangGraph 与 createAgent 怎么选',
+          'createAgent 和 StateGraph 是什么关系',
+          '图是不是一定比 Agent 好'
+        ]
       }),
-      pending({
+      lesson({
         id: 's4-2',
         number: '4.2',
         title: 'State、reducer 与节点契约',
         tagline: 'StateSchema、reducer 归并、节点返回值、消息裁剪。',
         depth: '精讲',
-        points: ['StateSchema', 'reducer', '节点返回值', '消息裁剪'],
+        points: ['StateSchema', 'reducer', '节点返回值', '消息裁剪', '并行写冲突'],
+        live: true,
         variable: 'State 与 reducer',
-        unchanged: '不引入路由'
+        unchanged: '不改图结构与路由',
+        artifact: '五字段 CustomerState + reducer 实验台 + 节点契约清单',
+        assertions: [
+          '同一 FAQ 请求跑完后 `events` 为 agent / tools / agent，`steps` 为 2',
+          '`messages` 改成 replace 后第二轮看不到第一轮订单号',
+          '`steps` 无 reducer 并行写入时触发 `InvalidUpdateError`',
+          '三个字段都切到 append / sum 后，并行写 A+B 能合并成功'
+        ],
+        interview: [
+          'State 与 reducer 原理',
+          '节点为什么返回部分状态',
+          '什么时候必须加 reducer'
+        ]
       }),
-      pending({
+      lesson({
         id: 's4-3',
         number: '4.3',
         title: '条件路由、循环与防失控',
         tagline: '两种路由、recursionLimit、退出条件。',
         depth: '精讲',
-        points: ['addConditionalEdges', 'Command 路由', 'recursionLimit', '退出条件'],
+        points: [
+          'addConditionalEdges',
+          'Command 路由',
+          'recursionLimit',
+          '退出条件',
+          '表驱动路由测试'
+        ],
+        live: true,
         variable: '路由与循环',
-        unchanged: '不引入中断'
+        unchanged: '不引入中断',
+        artifact: '四出口路由表 + 三层刹车 + 表驱动路由测试',
+        assertions: [
+          '退款请求路由到 `approval`，demo 路径显示 `route → approval`',
+          '模型反复要工具时 `steps=3` 走 `fallback`，不抛 `GraphRecursionError`',
+          '裸环在 `recursionLimit: 3` 下抛 `GraphRecursionError`',
+          '两轮工具后的正常回答不被业务计数器截断'
+        ],
+        interview: [
+          '两种路由的区别',
+          '怎么防死循环',
+          'recursionLimit 能当正常退出吗'
+        ]
       }),
-      pending({
+      lesson({
         id: 's4-4',
         number: '4.4',
         title: '中断与检查点：可恢复的图',
         tagline: 'interrupt、Checkpointer、断点恢复；子图与并行只了解。',
         depth: '精讲',
         points: ['interrupt', 'Checkpointer', '断点恢复', '子图 / 并行（了解）'],
+        live: true,
         variable: '可恢复',
-        unchanged: '不展开子图与并行'
+        unchanged: '不展开子图与并行',
+        artifact: 'interrupt + MemorySaver 审批图 + checkpoint 时间线',
+        assertions: [
+          '第一次 invoke 返回 `__interrupt__`，payload 含 orderId / reason',
+          '同一 thread_id 用 `Command({ resume: approve })` 后执行 refund 并返回最终回答',
+          'reject 后不执行工具，所有挂起 tool_call 都补 error ToolMessage',
+          '换 thread_id 恢复找不到暂停现场'
+        ],
+        interview: [
+          'HITL 怎么实现',
+          '断点恢复原理',
+          '为什么 interrupt 前不能放副作用',
+          'MemorySaver 能上生产吗'
+        ]
       })
     ]
   },
