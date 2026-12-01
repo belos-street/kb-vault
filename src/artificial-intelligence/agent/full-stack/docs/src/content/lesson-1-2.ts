@@ -338,6 +338,12 @@ export default app`,
     text: 'SSE 就是一行行 `event: xxx` + `data: xxx` 的纯文本。这里约定三种事件：`delta` 携带增量文本，`done` 表示结束，`error` 携带统一错误码。前端用 `fetch` 的流式读取消费；原生 `EventSource` 只支持 GET，不能直接发送 POST body，所以不适用于这里的 `POST /api/chat`。'
   },
   {
+    kind: 'note',
+    tone: 'info',
+    title: '最小接口有意丢弃了终止原因',
+    text: '`Llm.stream` 只产出文本，`done` 不带 `finish_reason`：`stop` / `length` / `content_filter` 的区别在这里被简化掉。要在前端区分，需要把 `finish_reason` 作为最后一个 delta 或独立事件传出；完整流式事件设计见 8.2。'
+  },
+  {
     kind: 'table',
     head: ['HTTP 状态', 'code', '触发场景'],
     rows: [

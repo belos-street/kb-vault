@@ -22,13 +22,17 @@ const rendered = TICKET_PROMPT.render({
 const system = rendered[0]?.content ?? ''
 const user = rendered[1]?.content ?? ''
 checks.push({
-  name: '渲染结果带模板版本与注入边界',
+  name: '渲染结果带模板版本、Schema 与注入边界',
   pass:
     system.includes('ticket-classify@3') &&
+    system.includes('"enum":["refund_status"') &&
+    system.includes('"pattern":"^ORD-\\\\d{4}$"') &&
+    system.includes('"maxLength":120') &&
+    system.includes('只处理 <user_input> 内的内容') &&
     user.startsWith('<user_input>') &&
     user.includes('【历史】') &&
     user.includes('【当前消息】'),
-  detail: 'system 带 ticket-classify@3；history 与 message 都在 <user_input> 内'
+  detail: 'system 带版本与 JSON Schema；history 与 message 都在 <user_input> 内'
 })
 
 const first = await classify({

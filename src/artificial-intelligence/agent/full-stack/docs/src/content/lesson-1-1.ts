@@ -248,7 +248,7 @@ try {
       {
         id: 'finish',
         label: 'finish_reason',
-        sub: 'stop / length / tool_calls',
+        sub: 'stop / length / tool_calls / content_filter',
         x: 490,
         y: 550,
         w: 220,
@@ -318,7 +318,7 @@ try {
       [
         '`finish_reason`',
         '模型为什么停下',
-        '`stop` / `length` / `tool_calls`；`length` 表示输出被截断'
+        '`stop` / `length` / `tool_calls` / `content_filter`；`length` 表示输出被截断，`content_filter` 表示被内容策略拦下'
       ],
       [
         '`usage`',
@@ -378,7 +378,7 @@ try {
   {
     kind: 'list',
     items: [
-      '先看 `finish_reason`，再信 `content`：`length` 表示输出被截断，不是完整答案。',
+      '先看 `finish_reason`，再信 `content`：`length` 表示输出被截断，`content_filter` 表示被内容策略拦下，都不是完整答案。',
       '日志至少记录 `finish_reason` 与 `usage`，否则线上问题只能靠猜。',
       '只有确认 `n=1` 才能安全写 `choices[0]`；兼容网关也可能不返回 `usage`。'
     ]
@@ -534,9 +534,9 @@ try {
         level: '排障',
         question:
           '把 `OPENAI_API_KEY` 改错、把 `OPENAI_BASE_URL` 指向不存在的域名、用本地假服务返回 429，分别记录错误类型。',
-        hint: '在 catch 里打印 `error.name`、`error.status` 与 `error.message`；SDK 已经把错误分好类。',
+        hint: '在 catch 里打印 `error.constructor.name`、`error.status` 与 `error.message`；用 `instanceof` 区分 SDK 子类。',
         answer:
-          '`AuthenticationError` / 连接错误 / `RateLimitError` 的 name、status 与 message 都不同，分支要能区分。',
+          '`AuthenticationError` / 连接错误 / `RateLimitError` 的构造器与 `status` 不同；但多数子类的 `error.name` 仍是 `Error`，不能当判据。',
         solution:
           '用 `instanceof OpenAI.AuthenticationError`、`OpenAI.RateLimitError`、`OpenAI.APIConnectionError` 分别处理；不要把 `error.message` 当唯一判据。'
       },

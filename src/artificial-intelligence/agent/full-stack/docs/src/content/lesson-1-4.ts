@@ -380,7 +380,7 @@ export function createAgent(llm: Llm) {
   }
 ]`,
     caption:
-      'assistant 的 `content` 是 Thought，`toolCalls` 是 Action；tool 消息是 Observation；最后一条 assistant 是 Answer。'
+      'assistant 的 `content` 是可选的自然语言前言，ReAct 里常把它放在 Thought 的位置；它不等于可外显的推理轨迹，`toolCalls` 才是 Action。tool 消息是 Observation，最后一条 assistant 是 Answer。'
   },
   {
     kind: 'note',
@@ -551,6 +551,31 @@ throw new Error('max_steps_exceeded: 工具循环次数超限')`,
 const chat = createChat(llm)
 const agent = createAgent(llm)
 
+// 上游错误与业务循环错误分开映射；完整版见 project-02-v1 的 classifyError
+function statusOf(error: unknown): number {
+  if (error instanceof Error && error.name === 'AbortError') return 504
+  const detail = error instanceof Error ? error.message : ''
+  if (detail.includes('429') || detail.toLowerCase().includes('rate limit')) {
+    return 429
+  }
+  if (detail.includes('fetch failed') || detail.includes('ECONN')) return 502
+  if (
+    detail.includes('max_steps_exceeded') ||
+    detail.includes('schema_unrecoverable')
+  ) {
+    return 422
+  }
+  return 500
+}
+
+const codeByStatus: Record<number, string> = {
+  422: 'agent_error',
+  429: 'upstream_rate_limited',
+  502: 'upstream_error',
+  504: 'upstream_timeout',
+  500: 'internal_error'
+}
+
 // CLI：bun run agent "杭州明天要带伞吗？"
 console.log(await agent.run(question))
 
@@ -569,11 +594,19 @@ app.post('/api/agent', async (c) => {
     return c.json({ reply: await agent.run(body.data.message) })
   } catch (error) {
     console.error('agent_error', error)
-    return c.json(errorBody('agent_error', '工具循环失败'), 422)
+    const status = statusOf(error)
+    const code = codeByStatus[status] ?? 'internal_error'
+    return c.json(errorBody(code, 'Agent 调用失败'), status)
   }
 })`,
     caption:
       '1.2 的 `/api/chat` 流式入口保持不变；新增 `/api/agent` 复用同一套鉴权、BodySchema 与错误信封，只替换 core 调用。'
+  },
+  {
+    kind: 'note',
+    tone: 'warn',
+    title: '上游错误不能统一压成 422',
+    text: '`statusOf` 把 `AbortError`、429 与连接错误分别映射到 504 / 429 / 502，只有 `max_steps_exceeded`、`schema_unrecoverable` 这类循环/契约错误才用 422。它只覆盖示例需要的分支；权限、鉴权与更细的错误码见 `examples/project-02-v1/src/server.ts` 的 `classifyError`。'
   },
   {
     kind: 'note',
