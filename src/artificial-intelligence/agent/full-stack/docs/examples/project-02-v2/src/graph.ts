@@ -57,6 +57,8 @@ export function createCustomerGraph(input: {
     state: CustomerState,
     context: CustomerContext
   })
+    // 每次新请求从 START 进来时重置计数器；Command({ resume }) 从 approval 恢复，不会经过这里
+    .addNode('prepare', async () => ({ steps: 0 }))
     .addNode('agent', async (state) => {
       const response = await model.invoke([
         new SystemMessage(SYSTEM_PROMPT),
@@ -107,13 +109,26 @@ export function createCustomerGraph(input: {
         )
       }
     })
-    .addNode('fallback', async () => ({
-      messages: [
-        new AIMessage({ content: '工具调用次数已达上限，已转人工处理。' })
-      ],
-      events: 'fallback'
-    }))
-    .addEdge(START, 'agent')
+    .addNode('fallback', async (state) => {
+      // 当前轮所有挂起的 tool_call 都要有对应的 ToolMessage，否则下一条请求会带着未闭合的调用
+      const calls = lastToolCalls(state)
+      return {
+        messages: [
+          ...calls.map(
+            (item) =>
+              new ToolMessage({
+                tool_call_id: item.id ?? item.name,
+                content: '工具调用次数已达上限，未执行',
+                status: 'error'
+              })
+          ),
+          new AIMessage({ content: '工具调用次数已达上限，已转人工处理。' })
+        ],
+        events: 'fallback'
+      }
+    })
+    .addEdge(START, 'prepare')
+    .addEdge('prepare', 'agent')
     .addConditionalEdges('agent', routeAfterAgent, [
       'tools',
       'approval',

@@ -16,7 +16,7 @@ export const lesson43: Block[] = [
     title: '运行前检查',
     items: [
       '在 `docs/` 下执行 `cd examples/project-02-v2 && bun install` 已执行',
-      '`bun run demo` 7 个 PASS；本篇重点看第 4 / 5 / 6 个（截断、裸环、正常两轮）',
+      '`bun run demo` 8 个 PASS；本篇重点看「业务上限截断」「同一 thread 计数器重置」与「两轮工具后正常回答」三条',
       '`graph-router` 实验台能关业务计数器、调 `recursionLimit`',
       '时间预算：正文约 35 分钟，demo 与 4 道练习约 55 分钟'
     ]
@@ -36,7 +36,11 @@ export const lesson43: Block[] = [
         '节点返回 update，router 只读',
         '`update` 与 `goto` 一起返回'
       ],
-      ['出口声明', '第三参可省略', '`addNode(..., { ends })` 必须列全'],
+      [
+        '出口声明',
+        '第三参可省略',
+        '`addNode(..., { ends })` 声明 `Command` 的可能目标'
+      ],
       [
         '适合场景',
         '通用分支（有没有 tool_calls）',
@@ -101,13 +105,13 @@ graph
   })
   .addEdge(START, 'classify')`,
     caption:
-      '`Command` 适合「分类结果一出来就要决定去哪」的节点；`ends` 不写全，compile 时会抛 `UnreachableNodeError`，不用等运行。其余分支节点在此省略。'
+      '`Command` 适合「分类结果一出来就要决定去哪」的节点。`ends` 参与 compile 期的静态可达性校验：某个目标只由 `Command` 跳转、又没列进 `ends` 时，compile 会抛 `UnreachableNodeError`；如果该节点还有别的边可达，则不报错。其余分支节点在此省略。'
   },
   {
     kind: 'diagram',
     title: '一张图看四条出口',
     caption:
-      '路由先读最后一条消息的 tool_calls，再读 steps；tools 的回流边让图形成环，approval 与 fallback 是两条降级出口。',
+      '路由先读最后一条消息的 tool_calls，再读 steps；tools 的回流边让图形成环，approval 与 fallback 是两条降级出口。START 与 agent 之间还有一个只做 `steps=0` 的 prepare 节点，图中省略。',
     width: 920,
     height: 360,
     nodes: [
@@ -227,8 +231,10 @@ graph
     kind: 'code',
     title: '业务计数器与 fallback 节点',
     lang: 'ts',
-    code: String.raw`export const MAX_STEPS = 3
+    code: String.raw`// 省略 import：AIMessage / ToolMessage 来自 @langchain/core/messages
+export const MAX_STEPS = 3
 
+.addNode('prepare', async () => ({ steps: 0 }))
 .addNode('agent', async (state) => {
   const response = await model.invoke(state.messages)
   return {
@@ -237,12 +243,26 @@ graph
     events: 'agent'
   }
 })
-.addNode('fallback', async () => ({
-  messages: [
-    new AIMessage({ content: '工具调用次数已达上限，已转人工处理。' })
-  ],
-  events: 'fallback'
-}))
+.addNode('fallback', async (state) => {
+  // 当前轮所有挂起的 tool_call 都要闭合，否则下一条请求会带着未回填的调用
+  const calls = lastToolCalls(state)
+  return {
+    messages: [
+      ...calls.map(
+        (item) =>
+          new ToolMessage({
+            tool_call_id: item.id ?? item.name,
+            content: '工具调用次数已达上限，未执行',
+            status: 'error'
+          })
+      ),
+      new AIMessage({ content: '工具调用次数已达上限，已转人工处理。' })
+    ],
+    events: 'fallback'
+  }
+})
+.addEdge(START, 'prepare')
+.addEdge('prepare', 'agent')
 .addConditionalEdges('agent', routeAfterAgent, [
   'tools',
   'approval',
@@ -250,7 +270,7 @@ graph
   END
 ])`,
     caption:
-      '`steps` 是 last-value 字段，由 agent 节点自己加一；路由在 agent 之后读它，第 3 轮后仍要调工具才转人工。'
+      '`steps` 是 last-value 字段，由 agent 节点自己加一。`prepare` 只在从 `START` 进入新请求时把 `steps` 归零；`Command({ resume })` 从 `approval` 恢复，不经过 `prepare`，所以同一轮不会重置。`fallback` 必须闭合当前轮全部 `tool_call`。'
   },
   {
     kind: 'code',
@@ -322,9 +342,10 @@ for (const item of cases) {
     title: '本篇跑通的标准',
     items: [
       '在 `graph-router` demo 里选「退款请求」，路径显示 `route → approval`（暂停与恢复在 4.4）',
-      '`bun run demo` 第 4 个 PASS：模型反复要工具时 `steps=3` 走 `fallback`，不抛异常',
-      '`bun run demo` 第 5 个 PASS：裸环在 `recursionLimit: 3` 下抛 `GraphRecursionError`',
-      '第 6 个 PASS：两轮工具后的正常回答不被 `fallback` 截断',
+      '`bun run demo`「业务上限截断工具循环」PASS：模型反复要工具时 `steps=3` 走 `fallback`，不抛异常',
+      '`bun run demo`「同一 thread 的下一轮请求计数器重置」PASS：新请求 `steps=1`，不被上次 `fallback` 影响',
+      '`bun run demo`「裸环命中 recursionLimit」PASS：`recursionLimit: 3` 下抛 `GraphRecursionError`',
+      '「两轮工具后的正常回答不被守卫截断」PASS：`steps=3` 的最终回答仍走 `END`',
       '能对着路由表说出四条出口的条件与顺序'
     ]
   },

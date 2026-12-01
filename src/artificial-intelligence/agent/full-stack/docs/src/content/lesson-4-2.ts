@@ -16,7 +16,7 @@ export const lesson42: Block[] = [
     title: '运行前检查',
     items: [
       '在 `docs/` 下执行 `cd examples/project-02-v2 && bun install` 已执行',
-      '`bun run demo` 7 个 PASS；本篇重点看第 1 个（events 累积）与 `state-reducer` 实验台',
+      '`bun run demo` 8 个 PASS；本篇重点看第 1 个（events 累积）与 `state-reducer` 实验台',
       '没有 Key 也能跑 demo；`bun run chat` 才需要 `OPENAI_API_KEY`',
       '时间预算：正文约 35 分钟，demo 与 4 道练习约 55 分钟'
     ]
@@ -276,7 +276,7 @@ const response = await model.invoke([
   ...history
 ])`,
     caption:
-      '`tokenCounter` 这里只是示例粗估，生产要换真实 tokenizer。`endOn` 必须包含 `tool`：工具循环的最后一条常是 ToolMessage，只写 human 会把它裁掉，留下没有回填的 tool_calls。'
+      '`tokenCounter` 这里只是示例粗估，生产要换真实 tokenizer。`endOn` 决定结尾边界：工具循环的最后一条常是 ToolMessage，只写 `human` 会把末尾的 AI(tool_calls) 与 Tool 整段一起删掉，风险是过度删除，而不是留下未回填的 tool_calls。'
   },
   {
     kind: 'note',

@@ -225,7 +225,7 @@ const graph = new StateGraph({
 })
   .addNode('agent', async (state) => {
     const response = await model.invoke([
-      new SystemMessage('你是客服助手。需要订单状态时调用 getOrder。'),
+      new SystemMessage('你是客服助手。需要查 FAQ 或提交退款时调用工具。'),
       ...state.messages
     ])
     return { messages: [response], steps: state.steps + 1 }
@@ -275,8 +275,8 @@ const graph = new StateGraph({
     title: '运行前检查',
     items: [
       '在 `full-stack/` 下执行 `cd docs/examples/project-02-v2 && bun install`（或已在 `docs/` 下 `cd examples/project-02-v2`）',
-      '`bun run demo` 7 个 PASS；本篇先看第 1 个：`events=agent → tools → agent`',
-      '第 7 个 PASS：非 admin 退款时 `permission_denied` 冒泡（4.1 的 `handleToolErrors: false`）',
+      '`bun run demo` 8 个 PASS；本篇先看第 1 个：`events=agent → tools → agent`',
+      '第 8 个 PASS：非 admin 退款时 `permission_denied` 冒泡（4.1 的 `handleToolErrors: false`）',
       '`bun run chat ticket-1001` 需要 `OPENAI_API_KEY`；没有 Key 时只跑 demo',
       '示例依赖 `langchain@1.6.x` / `@langchain/langgraph@1.7.x` / `zod@4.x`',
       '时间预算：正文约 35 分钟，demo 与 4 道练习约 55 分钟'
@@ -327,7 +327,7 @@ const graph = new StateGraph({
 ├── state.ts      # CustomerState：messages / intent / approved / steps / events
 ├── tools.ts      # search_faq / refund
 ├── graph.ts      # agent / tools / approval / fallback + 条件边
-├── demo.ts       # 7 条断言，假模型，不需要 Key
+├── demo.ts       # 8 条断言，假模型，不需要 Key
 ├── chat.ts       # CLI：普通对话 + 退款审批
 ├── server.ts     # Hono：/api/chat
 └── auth.ts       # API Key 最小鉴权（复用 v1）`,

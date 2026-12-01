@@ -139,6 +139,7 @@ checks.push({
   pass:
     interruptCount(paused) === 1 &&
     approved.approved &&
+    approved.steps === 2 &&
     approved.messages.at(-1)?.content === '退款已提交。',
   detail: interruptCount(paused) === 1 ? '已暂停并恢复' : '没有触发中断'
 })
@@ -207,12 +208,23 @@ const loopModel = new ScriptedChatModel([], () => {
   })
 })
 const loopGraph = createCustomerGraph({ model: loopModel })
+const loopConfig = {
+  configurable: { thread_id: 'loop' },
+  context: adminContext
+}
 const loopResult = await loopGraph.invoke(
   { messages: [new HumanMessage('一直查')] },
-  {
-    configurable: { thread_id: 'loop' },
-    context: adminContext
-  }
+  loopConfig
+)
+const loopToolIds = new Set(
+  loopResult.messages
+    .filter((message) => ToolMessage.isInstance(message))
+    .map((message) => message.tool_call_id)
+)
+const loopCallIds = loopResult.messages.flatMap((message) =>
+  AIMessage.isInstance(message)
+    ? (message.tool_calls ?? []).map((call) => call.id ?? call.name)
+    : []
 )
 checks.push({
   name: '业务上限截断工具循环',
@@ -220,8 +232,25 @@ checks.push({
     loopResult.steps === MAX_STEPS &&
     loopResult.events.includes('fallback') &&
     loopResult.messages.at(-1)?.content ===
-      '工具调用次数已达上限，已转人工处理。',
+      '工具调用次数已达上限，已转人工处理。' &&
+    loopCallIds.length > 0 &&
+    loopCallIds.every((id) => loopToolIds.has(id)),
   detail: 'steps=' + loopResult.steps + '，未抛 GraphRecursionError'
+})
+
+// 8) 同一 thread 的下一轮：计数器重置，不被上次 fallback 影响
+loopModel.responses.push(new AIMessage({ content: '人工已接手，请稍候。' }))
+const afterTransfer = await loopGraph.invoke(
+  { messages: [new HumanMessage('转人工了吗？')] },
+  loopConfig
+)
+checks.push({
+  name: '同一 thread 的下一轮请求计数器重置',
+  pass:
+    afterTransfer.steps === 1 &&
+    afterTransfer.messages.at(-1)?.content === '人工已接手，请稍候。' &&
+    !afterTransfer.events.slice(-1).includes('fallback'),
+  detail: 'steps=' + afterTransfer.steps + '，最后一条是正常回答'
 })
 
 // 5) 裸环：recursionLimit 兜底抛 GraphRecursionError

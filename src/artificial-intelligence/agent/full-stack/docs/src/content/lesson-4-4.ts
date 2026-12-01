@@ -9,14 +9,14 @@ export const lesson44: Block[] = [
     kind: 'note',
     tone: 'definition',
     title: 'Checkpoint 与 interrupt 是两件事',
-    text: 'Checkpointer 在每个节点边界保存 State 快照；`interrupt()` 在节点内部抛一个特殊中断，让运行时停在当前节点之前并保存现场。恢复时，同一个 `thread_id` 会从最近的 checkpoint 继续。'
+    text: 'Checkpointer 在每个节点边界保存 State 快照；`interrupt()` 在节点内部暂停并保存现场。恢复时，同一个 `thread_id` 会从最近的 checkpoint 继续，并重跑包含 `interrupt()` 的那个节点——所以 `interrupt()` 之前的代码必须无副作用。'
   },
   {
     kind: 'checklist',
     title: '运行前检查',
     items: [
       '在 `docs/` 下执行 `cd examples/project-02-v2 && bun install` 已执行',
-      '`bun run demo` 7 个 PASS；本篇重点看第 2 个（approve 恢复）与第 3 个（reject 闭合全部 tool_call）',
+      '`bun run demo` 8 个 PASS；本篇重点看第 2 个（approve 恢复）与第 3 个（reject 闭合全部 tool_call）',
       '`bun run chat ticket-1001` 需要 `OPENAI_API_KEY`；没有 Key 只跑 demo',
       '时间预算：正文约 35 分钟，demo 与 4 道练习约 55 分钟'
     ]
