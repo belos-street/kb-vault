@@ -131,11 +131,11 @@ export const lessonM22: Block[] = [
   {
     kind: 'code',
     lang: 'python',
-    code: 'a = Value(-4.0)\nb = Value(2.0)\nc = a + b\nd = a * b + b ** 3\ng = (c - d) ** 2 / 2.0\ng.backward()\nprint(f"a.grad = {a.grad:.4f}")   # 某次运行输出 ~138.8338\nprint(f"b.grad = {b.grad:.4f}")   # ~645.5773'
+    code: 'a = Value(-4.0)\nb = Value(2.0)\nc = a + b\nd = a * b + b ** 3\ng = (c - d) ** 2 / 2.0\ng.backward()\nprint(f"a.grad = {a.grad:.4f}")   # 2.0000\nprint(f"b.grad = {b.grad:.4f}")   # 14.0000'
   },
   {
     kind: 'p',
-    text: '`a.grad` 就是「调 $a$ 一点，$g$ 变多少」的答案——**所有参数的责任清单，反向传播免费发给你**。这个片段可直接跑通（`pip install micrograd`），对应仓库 README 的示例。'
+    text: '`a.grad` 就是「调 $a$ 一点，$g$ 变多少」的答案——**所有参数的责任清单，反向传播免费发给你**。这个片段可直接跑通（`pip install micrograd`），是为教学简化的自造示例；输出以代码注释为准。'
   },
   {
     kind: 'note',
@@ -305,7 +305,7 @@ export const lessonM22: Block[] = [
     items: [
       {
         id: 'm2-2-e1',
-        level: '基础',
+        level: '改造',
         question:
           '基于第 4 节脚本做三个对照实验，每个实验记录「loss 是否下降、acc 能否到 100%、现象一句话」： 1. **砍层数**：把 `MLP(2, [16, 1])` 改成 `MLP(2, [1])`（单层、无隐藏层），观察 loss 曲线与最终 acc 2. **调学习率**：把学习率行改成固定 `lr = 0.05` 与 `lr = 3.0` 各跑一次，对比收敛速度与是否发散 3. **加深加宽**：改成 `MLP(2, [128, 64, 1])`，观察 100 步内 loss 是否下降更快（注意参数个数变化）',
         hint: '- 实验 1 的单层就是 §2 说的「线性模型」——XOR 四个角点在平面上不可能用一条线分开，所以 **acc 会永远卡在 75% 附近**（4 个点最多猜对 3 个），这是「为什么必须 2 层 + 非线性」最直接的证据 - 实验 2 固定 lr 时，若 loss 打印出 NaN 或逐轮暴增 = 发散；过小 lr 则 100 步内 loss 还在高位 - 实验 3 的宽网络参数多（128*2+128+128*64+64+64+1 ≈ 8.5k 个），50 步内的观察点可以加密到 `step % 5 == 0`',
@@ -425,9 +425,5 @@ export const lessonM22: Block[] = [
         note: '03-1 将会把本篇机理搬进生产级框架作对照'
       }
     ]
-  },
-  {
-    kind: 'p',
-    text: ''
   }
 ]
