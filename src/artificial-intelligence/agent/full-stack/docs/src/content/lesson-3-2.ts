@@ -37,6 +37,11 @@ const HEADING = /^(#{1,6})\s+(.+)$/
 
 // 超长段落按长度硬切，切点优先落在句号 / 分号 / 换行
 function splitLong(text: string, maxChars: number, overlap: number): string[] {
+  if (!Number.isInteger(maxChars) || maxChars <= 0) {
+    throw new Error('maxChars 必须是正整数')
+  }
+  // overlap 不能吃掉整个窗口：上限设为一半，否则每轮只前进 1 个字符
+  const safeOverlap = Math.max(0, Math.min(overlap, Math.floor(maxChars / 2)))
   const parts: string[] = []
   let start = 0
   while (start < text.length) {
@@ -48,11 +53,12 @@ function splitLong(text: string, maxChars: number, overlap: number): string[] {
         slice.lastIndexOf('；'),
         slice.lastIndexOf('\n')
       )
-      if (cut > maxChars / 2) end = start + cut + 1
+      // 只在窗口后 20% 取句界；切得太靠前会让下一窗口几乎不前进
+      if (cut > maxChars * 0.8) end = start + cut + 1
     }
     parts.push(text.slice(start, end))
     if (end >= text.length) break
-    start = Math.max(end - overlap, start + 1)
+    start = Math.max(end - safeOverlap, start + 1)
   }
   return parts
 }
@@ -118,7 +124,7 @@ export function splitDoc(
   return chunks
 }`,
     caption:
-      '核心函数约 60 行、整块约 85 行：按标题分节、短段合并到 `maxChars`、超长硬切。`heading` 保留标题路径（如 `退款政策 / 发票`），避免 `###` 丢父级上下文；表格与代码的单独解析在 6.6 补。'
+      '核心函数约 65 行、整块约 90 行：按标题分节、短段合并到 `maxChars`、超长硬切。切点只在窗口后 20% 生效，`overlap` 上限为 `maxChars / 2`，两条一起保证右边界每轮明显前进，不会在大 overlap 下退化成逐字符滑动。`heading` 保留标题路径（如 `退款政策 / 发票`），避免 `###` 丢父级上下文；表格与代码的单独解析在 6.6 补。'
   },
   {
     kind: 'code',

@@ -171,10 +171,22 @@ async function embed(text: string): Promise<number[]> {
   const data = (await response.json()) as {
     data: Array<{ embedding: number[] }>
   }
-  return data.data[0]?.embedding ?? []
+  const embedding = data.data[0]?.embedding
+  // 空向量、维度异常或非有限值必须 fail closed，不能带着它们继续算相似度
+  if (!embedding || embedding.length === 0) {
+    throw new Error('embedding empty')
+  }
+  if (!embedding.every(Number.isFinite)) {
+    throw new Error('embedding 含非有限值')
+  }
+  return embedding
 }
 
 function cosine(a: number[], b: number[]): number {
+  if (a.length !== b.length) throw new Error('embedding 维度不一致')
+  if (!a.every(Number.isFinite) || !b.every(Number.isFinite)) {
+    throw new Error('embedding 含非有限值')
+  }
   let dot = 0
   let na = 0
   let nb = 0
@@ -194,7 +206,12 @@ for (const doc of docs) {
 }
 
 const query = process.argv[2] ?? '退款多久到账？'
-const threshold = Number(process.argv[3] ?? '0.35')
+const rawThreshold = Number(process.argv[3] ?? '0.35')
+// NaN / 越界阈值会让 score < threshold 恒为 false，直接放进回答分支
+if (!Number.isFinite(rawThreshold) || rawThreshold < 0 || rawThreshold > 1) {
+  throw new Error('threshold 必须是 0~1 的有限数')
+}
+const threshold = rawThreshold
 const queryVector = await embed(query)
 const ranked = chunks
   .map((chunk) => ({ ...chunk, score: cosine(queryVector, chunk.vector) }))
@@ -214,7 +231,7 @@ if (!best || best.score < threshold) {
   console.log('回答：根据 [' + best.id + ']，' + best.text)
 }`,
     caption:
-      '核心闭环约 50 行；含语料与 cosine 工具函数整段约 70 行。真实项目再加批量 embedding、缓存、重试与向量库。`0.35` 只是示例阈值，`text-embedding-3-small` 只是示例模型。'
+      '核心闭环约 60 行；含语料与 cosine 工具函数整段约 80 行。真实项目再加批量 embedding、缓存、重试与向量库。`0.35` 只是示例阈值，`text-embedding-3-small` 只是示例模型。'
   },
   {
     kind: 'note',
@@ -241,7 +258,11 @@ if (!best || best.score < threshold) {
       ['`na`', '分母 `‖q‖²`', 'q 每一维平方累加，是长度平方'],
       ['`nb`', '分母 `‖c‖²`', 'c 每一维平方累加'],
       ['`Math.sqrt(na * nb)`', '分母 `‖q‖·‖c‖`', '开方后相乘，把长度除掉'],
-      ['`na === 0` 返回 0', '边界', '空向量直接给 0，避免除以 0']
+      [
+        '`na === 0` 返回 0',
+        '兜底',
+        '数学上避免除以 0；空向量在 `embed()` 已提前拒绝'
+      ]
     ]
   },
   {
@@ -257,7 +278,7 @@ if (!best || best.score < threshold) {
     answer:
       '按 cosine 排序，a 与 c 并列第一、b 垫底；按 dot 排序，c 被长度顶到第一。这就是「cosine 只看方向」，也是接入向量库前必须确认 metric 的原因。'
   },
-  { kind: 'h3', text: '跑一遍：四条命令覆盖三条验收' },
+  { kind: 'h3', text: '跑一遍：五条命令覆盖三条验收' },
   {
     kind: 'code',
     title: '命令',
@@ -269,13 +290,16 @@ export EMBEDDING_MODEL=text-embedding-3-small
 # 2. 相关 query：看 top-1 与分数
 bun run retrieve.ts "退款多久到账？"
 
-# 3. 无关 query：最高分应明显更低
+# 3. 无关 query：看最高分是否明显更低（smoke）
 bun run retrieve.ts "今天天气怎么样？"
 
 # 4. 阈值调到 0.95：同一 query 走拒答分支
-bun run retrieve.ts "退款多久到账？" 0.95`,
+bun run retrieve.ts "退款多久到账？" 0.95
+
+# 5. 非法阈值：直接报错，不进入回答分支
+bun run retrieve.ts "退款多久到账？" 0.abc`,
     caption:
-      '第 4 条是本篇的关键验证：阈值高于最高分时必须打印「拒答：没有足够依据」。只跑前两条，等于没验证拒答分支。'
+      '第 4 条是关键验证：阈值高于最高分时必须打印「拒答：没有足够依据」。第 5 条验证 fail closed：`Number("0.abc")` 是 `NaN`，`score < NaN` 恒为 false，不拦就会误入回答分支。'
   },
   {
     kind: 'checklist',
@@ -283,7 +307,7 @@ bun run retrieve.ts "退款多久到账？" 0.95`,
     items: [
       '`EMBEDDING_API_KEY` 已设置；`EMBEDDING_BASE_URL` / `EMBEDDING_MODEL` 与服务商一致',
       '`bun run retrieve.ts 退款多久到账？` 能打印 3 条候选与分数',
-      '`bun run retrieve.ts 今天天气怎么样？` 的最高分显著低于相关 query；把阈值调高后能触发拒答'
+      '`bun run retrieve.ts 今天天气怎么样？` 的真实 API 结果只做 smoke：看排序与拒答分支，不断言固定分数；CI 用上面的 fake 断言'
     ]
   },
   {
@@ -291,6 +315,43 @@ bun run retrieve.ts "退款多久到账？" 0.95`,
     tone: 'warn',
     title: '逐条 embed 只适合学习',
     text: '真实项目要批量 embedding、缓存、失败重试与增量更新。逐条调用在 5 条文档时没问题，到 1000 条就会又慢又贵。这个差距由阶段六的入库流水线补齐。'
+  },
+  {
+    kind: 'note',
+    tone: 'info',
+    title: '真实分数不能当固定断言',
+    text: '同一个 query 的绝对分数会随 embedding 模型、服务商与语料版本变化。验收只断言「相关 query 的 top-1 是 gold」与「阈值调高后走拒答」，不要断言固定小数。需要在 CI 里稳定复现时，用 deterministic fake embedding（按关键词构造向量）替代真实 API，真实 API 只做 smoke test。'
+  },
+  {
+    kind: 'code',
+    title: '无 Key 自检：deterministic fake embedding',
+    lang: 'ts',
+    code: String.raw`// 词袋向量：同一份语料上排序与拒答完全可重复，CI 用它做回归
+const DIMS = ['退款', '发票', '账号', '权限', '备份']
+
+function fakeEmbed(text: string): number[] {
+  return DIMS.map((word) => (text.includes(word) ? 1 : 0))
+}
+
+const q = fakeEmbed('退款多久到账')
+const corpus = [
+  { id: 'c1', text: '退款政策：签收后 7 天内可申请' },
+  { id: 'c2', text: '发票抬头需与合同主体一致' }
+]
+const ranked = corpus
+  .map((item) => ({ ...item, score: cosine(q, fakeEmbed(item.text)) }))
+  .sort((a, b) => b.score - a.score)
+
+const threshold = 0.35
+if (ranked[0]?.id !== 'c1' || ranked[0].score < threshold) {
+  throw new Error('fake 排序或命中错误')
+}
+if (cosine(q, fakeEmbed('今天天气怎么样')) >= threshold) {
+  throw new Error('fake 拒答错误')
+}
+console.log('fake ranking/refusal ok')`,
+    caption:
+      '这段自带两条断言：相关 query 的 top-1 必须是 `c1`，无关 query 必须低于阈值。fake 只回答「排序对不对、拒答分不分得开」，不模拟真实语义；真实 API 只做 smoke test。'
   },
   { kind: 'h2', text: '切分：chunk 是检索的最小单位' },
   {

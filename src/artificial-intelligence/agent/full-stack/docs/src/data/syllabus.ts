@@ -383,9 +383,9 @@ export const chapters: Chapter[] = [
         unchanged: '不装 Docker、不装数据库',
         artifact: '50 行内存检索 CLI',
         assertions: [
-          'top-1 命中 `c1`（以示例模型与 5 条语料为准）',
+          '相关 query 的 top-1 落在退款语料（`c1`）；真实模型只做 smoke，CI 用 fake 断言排序',
           '输出带 chunk id 与 `[c1]` 引用',
-          '无关 query 的最高分显著低于相关 query（同一模型与语料）'
+          '无关 query 的最高分低于阈值，或明显低于相关 query；拒答分支用 fake 断言'
         ],
         interview: [
           'RAG 全链路',
@@ -426,7 +426,7 @@ export const chapters: Chapter[] = [
         live: true,
         variable: '评估',
         unchanged: '不引入评估平台',
-        artifact: 'evaluate.ts + 20 条评估集模板 + 指标口径表',
+        artifact: 'evaluate.ts + 评估集模板（8 条片段 + 20 条起步目标）+ 指标口径表',
         assertions: [
           '`bun run evaluate.ts` 输出 recall@k、引用命中率、拒答正确率',
           '改一次 chunk 大小或阈值后重跑，至少一个指标变化且能解释原因',

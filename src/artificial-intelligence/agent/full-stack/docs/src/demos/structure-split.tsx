@@ -32,6 +32,7 @@ interface SplitChunk {
 const HEADING = /^(#{1,6})\s+(.+)$/
 
 function splitLong(text: string, maxChars: number, overlap: number): string[] {
+  const safeOverlap = Math.max(0, Math.min(overlap, Math.floor(maxChars / 2)))
   const parts: string[] = []
   let start = 0
   while (start < text.length) {
@@ -43,11 +44,12 @@ function splitLong(text: string, maxChars: number, overlap: number): string[] {
         slice.lastIndexOf('；'),
         slice.lastIndexOf('\n')
       )
-      if (cut > maxChars / 2) end = start + cut + 1
+      // 只在窗口后 20% 取句界，避免下一窗口几乎不前进
+      if (cut > maxChars * 0.8) end = start + cut + 1
     }
     parts.push(text.slice(start, end))
     if (end >= text.length) break
-    start = Math.max(end - overlap, start + 1)
+    start = Math.max(end - safeOverlap, start + 1)
   }
   return parts
 }
@@ -122,7 +124,7 @@ export function StructureSplitDemo() {
   const [maxChars, setMaxChars] = useState(120)
   const [overlap, setOverlap] = useState(20)
 
-  const safeOverlap = Math.min(overlap, Math.max(0, maxChars - 1))
+  const safeOverlap = Math.min(overlap, Math.floor(maxChars / 2))
 
   const chunks = useMemo(
     () => splitDoc(sampleText, maxChars, safeOverlap),
@@ -184,7 +186,7 @@ export function StructureSplitDemo() {
 
       {safeOverlap !== overlap ? (
         <p className="demo-warn">
-          overlap 不能大于等于 chunk 上限，已自动夹到 {safeOverlap}。
+          overlap 不能超过 chunk 上限的一半，已自动夹到 {safeOverlap}。
         </p>
       ) : null}
 

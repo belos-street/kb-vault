@@ -47,11 +47,11 @@ export const lesson33: Block[] = [
     kind: 'math',
     latex: String.raw`\begin{aligned}
 \text{recall@}k &= \frac{\left|\{\, i\in A : \text{gold}_i \in \text{top-}k_i \,\right|}{|A|} \\
-\text{citationHit} &= \frac{\left|\{\, i\in A : \text{top-}1_i = \text{gold}_i \,\right|}{|A|} \\
+\text{citationHit} &= \frac{\left|\{\, i\in A : \text{score}_i \ge \tau \;\land\; \text{top-}1_i = \text{gold}_i \,\right|}{|A|} \\
 \text{rejectionAcc} &= \frac{\left|\{\, i\in U : \text{score}_i < \tau \,\right|}{|U|}
 \end{aligned}`,
     caption:
-      '`A` 是可答题集、`U` 是不可答题集、`τ` 是阈值。三个分母不同，这是最容易写错的地方；`|·|` 表示集合的题数。'
+      '`A` 是可答题集、`U` 是不可答题集、`τ` 是阈值。三个分母不同，这是最容易写错的地方；`citationHit` 还要求 `score ≥ τ`（已作答），否则拒答的题会被算成「引用错误」。`|·|` 表示集合的题数。'
   },
   {
     kind: 'code',
