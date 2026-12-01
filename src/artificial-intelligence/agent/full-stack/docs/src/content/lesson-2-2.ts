@@ -72,7 +72,7 @@ const modelFromEnv = await initChatModel('openai:gpt-4o-mini', {
 
 const history = [
   new SystemMessage('你是客服助手，回答不超过三句话。'),
-  new HumanMessage('退款多久到账？'),
+  new HumanMessage('订单 ORD-1024 现在什么状态？'),
   new AIMessage({
     content: '',
     tool_calls: [
@@ -113,7 +113,7 @@ const history = [
     title: '用 contentBlocks 读统一块结构',
     lang: 'ts',
     code: String.raw`const blocks = history[1]?.contentBlocks ?? []
-// [{ type: 'text', text: '退款多久到账？' }]
+// [{ type: 'text', text: '订单 ORD-1024 现在什么状态？' }]
 
 for (const block of blocks) {
   if (block.type === 'text') {
@@ -167,12 +167,36 @@ const reply = await chain.invoke({
 )
 
 for await (const event of stream) {
-  if (event.event === 'on_chat_model_stream') {
-    process.stdout.write(String(event.data.chunk.content ?? ''))
+  if (event.event !== 'on_chat_model_stream') continue
+  // content 可能是字符串，也可能是内容块数组；统一取文本块
+  for (const block of event.data.chunk.contentBlocks ?? []) {
+    if (block.type === 'text') process.stdout.write(block.text)
   }
 }`,
     caption:
-      'streamEvents 是 Runnable 的通用事件流：on_chat_model_start / stream / end、on_tool_start / end 都能拿到。'
+      '`contentBlocks` 把字符串 content 与多 Provider 的内容块数组统一成文本块；直接 `String(chunk.content)` 在内容块数组上会输出 `[object Object]`，只能当反例。streamEvents 是 Runnable 的通用事件流：on_chat_model_start / stream / end、on_tool_start / end 都能拿到。'
+  },
+  {
+    kind: 'code',
+    title: '无 Key 验证：两种 content 都归一化',
+    lang: 'ts',
+    code: String.raw`import { AIMessageChunk } from '@langchain/core/messages'
+
+const chunks = [
+  new AIMessageChunk({ content: '退款' }),
+  new AIMessageChunk({
+    content: [{ type: 'text', text: ' 3-5 个工作日' }]
+  })
+]
+
+for (const chunk of chunks) {
+  for (const block of chunk.contentBlocks ?? []) {
+    if (block.type === 'text') process.stdout.write(block.text)
+  }
+}
+// 输出：退款 3-5 个工作日（不会出现 [object Object]）`,
+    caption:
+      '不需要 provider：手工构造两条 chunk，一条字符串 content、一条内容块数组，验证它们走同一条归一化路径。'
   },
   {
     kind: 'table',
@@ -280,7 +304,7 @@ for await (const event of stream) {
       },
       {
         label: 'LangChain Prompts API',
-        href: 'https://reference.langchain.com/javascript/langchain_core/prompts/',
+        href: 'https://reference.langchain.com/javascript/langchain-core/prompts/',
         note: 'ChatPromptTemplate 与 MessagesPlaceholder'
       },
       {

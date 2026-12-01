@@ -211,7 +211,11 @@ const result = await agent.invoke(
         'stdout / stderr 各 8 KB，超限即失败',
         '日志刷爆上下文，token 直接失控'
       ],
-      ['工作目录', '固定到任务目录，只读', '越权读写仓库或用户主目录'],
+      [
+        '工作目录',
+        '固定子进程 `cwd`，仅作相对路径基准',
+        '相对路径随启动目录漂移；它不提供只读或路径隔离'
+      ],
       ['命令白名单', '只放登记过的命令，参数限长', '被注入后执行任意命令'],
       ['非交互执行', '`shell: false`，参数数组传入', '字符串拼接导致命令注入']
     ]
@@ -249,7 +253,7 @@ export const execTool = tool(
   {
     name: 'exec',
     description:
-      '在只读工作目录执行白名单命令。仅在用户明确要求查看文件时调用。',
+      '在固定工作目录执行白名单命令。仅在用户明确要求查看文件时调用；这是进程级约束，不提供只读或路径隔离。',
     schema: z.object({
       command: z.enum(ALLOWED),
       args: z.array(z.string()).max(5)
@@ -257,13 +261,13 @@ export const execTool = tool(
   }
 )`,
     caption:
-      '`ALLOWED` 是唯一白名单来源；`tool()` 在调用函数前会先过 Zod，非法命令不会进入 `execFile`。`maxBuffer` 超限会直接杀进程，是 fail closed 而不是截断。'
+      '`ALLOWED` 是唯一白名单来源；`tool()` 在调用函数前会先过 Zod，非法命令不会进入 `execFile`。`cwd` 只设置子进程工作目录，不限制 `cat /etc/passwd` 或 `../../`；`maxBuffer` 超限会直接杀进程，是 fail closed 而不是截断。'
   },
   {
     kind: 'note',
     tone: 'warn',
     title: '进程级约束不是沙箱',
-    text: '超时、白名单、只读目录只防「误用」，防不住「逃逸」：工具仍跑在宿主进程里，能读环境变量、能访问网络。真正的隔离要换执行环境——容器、microVM 或托管沙箱，见 11.4。2.3 先把边界收进契约，11.4 再换底座。'
+    text: '超时、命令白名单、参数个数只防「误用」，防不住「越权」：`args` 里的绝对路径和 `../` 没有被约束，工具仍跑在宿主进程里，能读环境变量、能访问网络。要真正限制路径，必须做路径归一化 + 根目录校验（拒绝 `..`、绝对路径与符号链接逃逸），或直接换沙箱；真正的隔离见 11.4。2.3 先把「这不是安全边界」写清楚。'
   },
   { kind: 'h2', text: '工具错误与重试：四类错误，四种处理' },
   {
@@ -311,11 +315,11 @@ export const execTool = tool(
     lang: 'ts',
     code: String.raw`import { createAgent, toolErrorMiddleware } from 'langchain'
 
-// 沿用 tools.ts 的 getOrderTool / refundTool 与下文 agent.ts 的 AgentContext
+// 沿用 tools.ts 的 getOrderTool / refundTool 与下文 agent.ts 的 CustomerContext
 const agent = createAgent({
   model: 'openai:gpt-4o-mini',
   tools: [getOrderTool, refundTool],
-  contextSchema: AgentContext,
+  contextSchema: CustomerContext,
   // onError 不返回内容，异常继续向上冒泡
   middleware: [toolErrorMiddleware({ onError: () => undefined })]
 })`,
@@ -341,7 +345,7 @@ const TicketIntent = z.object({
   reply: z.string().min(1).max(120)
 })
 
-const AgentContext = z.object({
+const CustomerContext = z.object({
   userId: z.string(),
   role: z.enum(['agent', 'admin']),
   tenantId: z.string()
@@ -350,7 +354,7 @@ const AgentContext = z.object({
 const agent = createAgent({
   model: 'openai:gpt-4o-mini',
   tools: [getOrderTool, refundTool],
-  contextSchema: AgentContext,
+  contextSchema: CustomerContext,
   responseFormat: toolStrategy(TicketIntent)
 })
 

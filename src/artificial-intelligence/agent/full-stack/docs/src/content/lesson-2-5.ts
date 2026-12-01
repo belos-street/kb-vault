@@ -228,7 +228,12 @@ export const auditMiddleware = createMiddleware({
     return response
   },
   wrapToolCall: async (request, handler) => {
-    console.log('tool:', request.toolCall.name, request.toolCall.args)
+    // 只记录工具名与参数键，不把参数值原样写进日志
+    console.log(
+      'tool:',
+      request.toolCall.name,
+      Object.keys(request.toolCall.args ?? {})
+    )
     return handler(request)
   },
   afterAgent: (state) => {
@@ -236,7 +241,7 @@ export const auditMiddleware = createMiddleware({
   }
 })`,
     caption:
-      'beforeModel / afterAgent 只观察或改 state；wrapModelCall / wrapToolCall 必须调用 handler，否则模型或工具不会执行。'
+      'beforeModel / afterAgent 只观察或改 state；wrapModelCall / wrapToolCall 必须调用 handler，否则模型或工具不会执行。审计默认只记工具名与参数键；参数值可能含邮箱、订单号，要记录就先脱敏。'
   },
   {
     kind: 'p',
@@ -489,6 +494,7 @@ const result = await agent.invoke(
   const input = ChatInput.parse(await c.req.json())
   const config = {
     configurable: { thread_id: input.threadId },
+    // 演示身份；真实值来自鉴权中间件（见 1.2 与 project-02-v1 的 apiKeyAuth）
     context: { userId: 'u_1024', role: 'admin', tenantId: 't_acme' }
   }
 

@@ -68,6 +68,15 @@ export LANGSMITH_ENDPOINT=https://api.smith.langchain.com`,
     title: 'Trace 会记录输入输出',
     text: 'Prompt、用户消息、工具参数与返回都可能被上报。上线前要用 PII 中间件脱敏，或确认 LangSmith 项目的数据保留策略；不要把密钥、完整订单、身份证号打进 Trace。'
   },
+  {
+    kind: 'code',
+    title: '上报侧：隐藏输入输出',
+    lang: 'bash',
+    code: String.raw`export LANGSMITH_HIDE_INPUTS=true
+export LANGSMITH_HIDE_OUTPUTS=true`,
+    caption:
+      '这是 LangSmith 上报侧的开关：在数据离开进程前隐藏整段 input / output。更细的字段级脱敏用 `Client` 的 `hideInputs` / `hideOutputs` / `hideMetadata`。它与模型输入侧的 PII 中间件是两道不同的门：前者管「上报什么」，后者管「模型看到什么」。'
+  },
   { kind: 'h2', text: 'Trace 结构：一棵调用树' },
   {
     kind: 'code',
@@ -153,8 +162,8 @@ console.log(docs.length) // 0：不联网也能跑，埋点不阻断调用`,
   {
     kind: 'note',
     tone: 'tip',
-    title: '采样与成本',
-    text: 'Trace 会产生存储与网络成本。生产上按流量采样、只对关键租户或错误请求全量保留；具体采样配置以当期 LangSmith 文档为准。'
+    title: '采样与保留属于阶段十',
+    text: 'Trace 会产生存储与网络成本，采样率、保留期与成本看板是生产策略，归 10.1 / 10.5；本篇只保证接入正确、能在 Trace 里定位失败。'
   },
   { kind: 'h2', text: '验收清单' },
   {
@@ -208,12 +217,12 @@ console.log(docs.length) // 0：不联网也能跑，埋点不阻断调用`,
         id: 's2-6-e3',
         level: '设计',
         question:
-          '为生产环境设计一套 Trace 采样与保留策略：哪些请求全量保留，哪些按比例采样，保留多久？',
-        hint: '从错误、关键租户、普通流量三类请求分别考虑成本与排障需求。',
+          '给客服 Agent 设计一套 tags / metadata 约定：哪些信息放 tags，哪些放 metadata，哪些不能进 Trace？',
+        hint: '从「粗筛维度」「精确定位维度」「敏感信息」三类分别考虑。',
         answer:
-          '错误与关键租户全量；普通流量按 1%–10% 采样；原始 Trace 保留 7–30 天，指标长期聚合。',
+          'tags 放环境与业务线（prod / customer-service）；metadata 放 userId、tenantId、traceId；手机号、身份证、完整订单与密钥不进 Trace。',
         solution:
-          '采样率要可配置；先保证错误请求可追，再谈成本优化。敏感字段在进入 Trace 前脱敏。'
+          '约定要能支持「按租户 + 环境过滤，再按 traceId 定位」；敏感字段在进入 Trace 前用 PII 中间件或 LangSmith 隐藏项处理。'
       }
     ]
   },
@@ -227,12 +236,8 @@ console.log(docs.length) // 0：不联网也能跑，埋点不阻断调用`,
         '先看根 span 是否 error，再找最深的错误子 span；工具看 input/output，模型看 token 与 finish_reason，中间件看拦截点。'
       ],
       [
-        'Agent 该监控哪些指标？',
-        '成功率、P50/P95 延迟、token 与成本、工具错误率、循环次数、按租户/模型的分布（详见 10.3）。'
-      ],
-      [
-        'Trace 怎么控成本？',
-        '错误与关键租户全量，普通流量采样；脱敏后再上报；保留期与合规要求对齐。'
+        '怎么从 Trace 里定位一次工具失败？',
+        '先找根 span 是否 error，再找最深的工具子 span，对照它的 input / output 与 duration。'
       ]
     ]
   },
@@ -260,6 +265,11 @@ console.log(docs.length) // 0：不联网也能跑，埋点不阻断调用`,
         label: 'LangSmith Observability Concepts',
         href: 'https://docs.langchain.com/langsmith/observability-concepts',
         note: 'Trace、Run、Span 与指标'
+      },
+      {
+        label: 'LangSmith：隐藏敏感输入输出',
+        href: 'https://docs.langchain.com/langsmith/mask-inputs-outputs',
+        note: 'hideInputs / hideOutputs / hideMetadata 与隐私配置'
       },
       {
         label: 'LangSmith 文档',

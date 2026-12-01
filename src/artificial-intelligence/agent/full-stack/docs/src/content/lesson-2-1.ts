@@ -219,6 +219,12 @@ console.log(result.messages.at(-1)?.content)`,
   {
     kind: 'note',
     tone: 'tip',
+    title: '没有 Key 时先跑哪个',
+    text: '还没配模型 Key 时，先到 `docs/examples/project-02-v1` 跑 `bun install && bun run demo`：它用假模型驱动 `createAgent`，3 个 PASS 里包含工具回填与最终消息。该示例同时用到 2.3–2.5 的工具、记忆与 HITL，只作为无 Key 冒烟，不作为 2.1 的最小示例；真实模型验收仍按上面的命令执行。'
+  },
+  {
+    kind: 'note',
+    tone: 'tip',
     title: '什么时候才需要再分层',
     text: '当同一职责被多个入口复用、或单文件超过两三百行时，再抽 `core/`、`adapters/`。目录结构服务于阅读路径，不是为了凑架构。'
   },
@@ -288,12 +294,20 @@ for await (const update of stream) {
     kind: 'code',
     title: 'LCEL 只是 Runnable 的 pipe 组合',
     lang: 'ts',
-    code: String.raw`import { RunnableLambda } from '@langchain/core/runnables'
+    code: String.raw`import { StringOutputParser } from '@langchain/core/output_parsers'
+import { RunnableLambda } from '@langchain/core/runnables'
 
+const toText = new StringOutputParser()
 const trim = RunnableLambda.from((text: string) => text.trim())
-const chain = prompt.pipe(model).pipe(trim)`,
+const chain = prompt.pipe(model).pipe(toText).pipe(trim)`,
     caption:
-      '片段：prompt / model 来自上文示例。本篇不需要自己写 LCEL 链；看到 pipe 时知道它在组合 Runnable 即可。'
+      '片段：prompt / model 来自上文示例。模型输出的是消息对象，先经 StringOutputParser 转成字符串，`trim` 这类字符串操作才能接在后面。本篇不需要自己写 LCEL 链；看到 pipe 时知道它在组合 Runnable 即可。'
+  },
+  {
+    kind: 'note',
+    tone: 'tip',
+    title: '无 Key 验证这条链',
+    text: '完整可运行验证在 `docs/examples/2-1-lcel`：`FakeListChatModel` 返回带空格的字符串，链依次经过 `StringOutputParser` 与 `trim`，断言输出为 `"退款"`。在 `docs/` 下执行 `cd examples/2-1-lcel && bun install && bun run demo`。'
   },
   { kind: 'h2', text: '和 1.4 的 diff：你还需要自己写什么' },
   {
@@ -323,6 +337,7 @@ const chain = prompt.pipe(model).pipe(trim)`,
     title: '本篇跑通的标准',
     items: [
       '`bun run agent "订单 ORD-1024 到哪了？"` 能打印包含物流信息的回答',
+      '`examples/2-1-lcel` 的 `bun run demo` 输出 `"退款"`，证明 LCEL 链最后拿到的是字符串',
       '能说出 createAgent 接管的六项职责：循环、消息、Schema、校验、执行、状态',
       '能把 1.4 的手写循环换成 `createAgent`，并保持 `getOrder` 与入口行为不变',
       '能说出 invoke / stream / batch 的差别'
@@ -426,7 +441,7 @@ const chain = prompt.pipe(model).pipe(trim)`,
       },
       {
         label: 'LangChain Runnable API',
-        href: 'https://reference.langchain.com/javascript/langchain_core/runnables/',
+        href: 'https://reference.langchain.com/javascript/langchain-core/runnables/',
         note: 'invoke / stream / batch 协议'
       }
     ]

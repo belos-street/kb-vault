@@ -15,7 +15,7 @@ export const lesson27: Block[] = [
     kind: 'note',
     tone: 'tip',
     title: '按速查用，不必顺序读完',
-    text: '先看「需求 → API」与「症状 → 篇目」两个索引，再按需跳代码块。代码是片段，依赖前六篇的工具与 Schema，不保证单独复制可编译。'
+    text: '先看「需求 → API」与「症状 → 篇目」两个索引，再按需跳章节。按索引跳读约 30 分钟；顺序通读会超过速过预算——重复实现已回链到 2.1–2.6，本篇只保留调用面与结论。代码是片段，依赖前六篇的工具与 Schema，不保证单独复制可编译。'
   },
   {
     kind: 'checklist',
@@ -176,7 +176,7 @@ export const lesson27: Block[] = [
         '**装配期**',
         '进程启动时一次',
         '`createAgent`、`tool`、`ChatOpenAI` / `initChatModel`、`ChatPromptTemplate`、`MemorySaver`、中间件实例',
-        '每次请求重建 Agent，会话状态、连接池、Trace 全部断开'
+        '每次请求重建 Agent，可能丢内存状态、重复初始化连接；持久化恢复取决于 Saver 是否共享'
       ],
       [
         '**请求期**',
@@ -300,7 +300,7 @@ import { MemorySaver } from '@langchain/langgraph'
 import { z } from 'zod'
 
 // getOrderTool / refundTool 见 2.3；TicketIntent 见下文 responseFormat 片段
-const AgentContext = z.object({
+const CustomerContext = z.object({
   userId: z.string(),
   role: z.enum(['agent', 'admin']),
   tenantId: z.string()
@@ -310,7 +310,7 @@ const agent = createAgent({
   model: 'openai:gpt-4o-mini',
   tools: [getOrderTool, refundTool],
   systemPrompt: '你是客服助手，只回答订单与售后相关问题。',
-  contextSchema: AgentContext,
+  contextSchema: CustomerContext,
   responseFormat: toolStrategy(TicketIntent),
   middleware: [],
   checkpointer: new MemorySaver()
@@ -371,12 +371,6 @@ const agent = createAgent({
     ]
   },
   {
-    kind: 'note',
-    tone: 'info',
-    title: 'Agent 的 v3 事件流',
-    text: 'langchain 1.6.x 的 Agent 还提供 `streamEvents(..., { version: "v3" })`，返回面向消息、工具调用的 AgentRunStream 投影。2.2 与本篇统一用 v2 示例；需要 v3 时以官方 streaming 文档为准。'
-  },
-  {
     kind: 'code',
     title: '请求期：消息、thread_id、context 一起传',
     lang: 'ts',
@@ -409,7 +403,7 @@ console.log(result.messages.at(-1)?.content)`,
       [
         '`signal`',
         '需要超时 / 取消',
-        '传 `AbortController.signal`，示例工程用 30s 超时'
+        '传 `AbortController.signal`；见 project-02-v1 的 `server.ts`（2.5 收口，30s 超时）'
       ]
     ]
   },
@@ -503,37 +497,8 @@ console.log(result.messages.at(-1)?.content)`,
     ]
   },
   {
-    kind: 'code',
-    title: '一次工具调用的四个角色',
-    lang: 'ts',
-    code: String.raw`import {
-  AIMessage,
-  HumanMessage,
-  SystemMessage,
-  ToolMessage
-} from '@langchain/core/messages'
-
-const history = [
-  new SystemMessage('你是客服助手，回答不超过三句话。'),
-  new HumanMessage('退款多久到账？'),
-  new AIMessage({
-    content: '',
-    tool_calls: [
-      {
-        id: 'call_1',
-        name: 'getOrder',
-        args: { orderId: 'ORD-1024' },
-        type: 'tool_call'
-      }
-    ]
-  }),
-  new ToolMessage({
-    tool_call_id: 'call_1',
-    content: '{"status":"refunded","eta":"3-5 个工作日"}'
-  })
-]`,
-    caption:
-      '生产代码只构造 System / Human 消息；AI 与 Tool 消息由框架生成。测试与假模型才需要自己造 tool_calls。'
+    kind: 'p',
+    text: '四个角色与字段在 2.2 已经拆过：System 放规则，Human 放输入，AI 放输出与 `tool_calls`，Tool 用 `tool_call_id` 回填。这里只留结论——生产代码通常只构造 System / Human，AI 与 Tool 消息由框架生成。'
   },
   {
     kind: 'note',
@@ -553,31 +518,8 @@ const history = [
     text: '工具和输出是同一套 Zod 契约的两端：工具入参是「模型 → 运行时」的契约，responseFormat 是「模型 → 业务」的契约。中间夹着的权限上下文，决定谁能调用。'
   },
   {
-    kind: 'code',
-    title: 'tools.ts：tool() + Zod + runtime.context',
-    lang: 'ts',
-    code: String.raw`import { tool } from 'langchain'
-import { z } from 'zod'
-
-export const refundTool = tool(
-  async ({ orderId, reason }, runtime) => {
-    const role = runtime.context?.role
-    if (role !== 'admin') {
-      throw new Error('permission_denied: refund 需要 admin 角色')
-    }
-    return { ok: true, orderId, reason, refundCny: 199 }
-  },
-  {
-    name: 'refund',
-    description: '提交退款申请。仅当用户明确要求退款时调用。',
-    schema: z.object({
-      orderId: z.string().regex(/^ORD-\d{4}$/),
-      reason: z.enum(['damaged', 'late', 'other'])
-    })
-  }
-)`,
-    caption:
-      'description 是给模型看的 API 文档；Zod 是给运行时的校验器；权限校验必须落在函数体或 wrapToolCall 里。'
+    kind: 'p',
+    text: '`tool()` 的完整写法在 2.3：函数实现、给模型看的 description、Zod 入参绑在同一个对象里；权限从 `runtime.context` 读，不写全局变量。这里只保留分层结论。'
   },
   {
     kind: 'table',
@@ -636,7 +578,11 @@ export const refundTool = tool(
     rows: [
       ['超时', '10s，超时杀进程', '死循环拖垮整轮请求'],
       ['输出上限', 'stdout / stderr 各 8 KB', '日志刷爆上下文'],
-      ['工作目录', '固定到任务目录，只读', '越权读写仓库或主目录'],
+      [
+        '工作目录',
+        '固定子进程 `cwd`，仅作相对路径基准',
+        '相对路径随启动目录漂移；它不提供只读或路径隔离'
+      ],
       ['命令白名单', '只放登记过的命令', '被注入后执行任意命令'],
       ['非交互执行', '`shell: false`，参数数组传入', '字符串拼接导致命令注入']
     ]
@@ -645,7 +591,7 @@ export const refundTool = tool(
     kind: 'note',
     tone: 'warn',
     title: '进程级约束不是沙箱',
-    text: '超时、白名单、只读目录只防「误用」，防不住「逃逸」：工具仍跑在宿主进程里，能读环境变量、能访问网络。真正的隔离要换执行环境，见 11.4。'
+    text: '超时、命令白名单、参数个数只防「误用」，防不住「越权」：`cwd` 不限制路径访问，工具仍跑在宿主进程里，能读环境变量、能访问网络。真正的隔离要换执行环境，见 11.4。'
   },
   {
     kind: 'code',
@@ -663,7 +609,7 @@ const TicketIntent = z.object({
 const agent = createAgent({
   model: 'openai:gpt-4o-mini',
   tools: [getOrderTool],
-  contextSchema: AgentContext,
+  contextSchema: CustomerContext,
   responseFormat: toolStrategy(TicketIntent), // 只新增这一行
   // middleware / checkpointer 沿用上文的装配段
 })
@@ -685,30 +631,8 @@ const parsed = TicketIntent.safeParse(result.structuredResponse)`,
   },
   { kind: 'h2', text: '记忆与状态：四个动作分开配' },
   {
-    kind: 'code',
-    title: 'memory.ts：checkpointer + thread_id',
-    lang: 'ts',
-    code: String.raw`import { createAgent } from 'langchain'
-import { MemorySaver } from '@langchain/langgraph'
-
-const agent = createAgent({
-  model: 'openai:gpt-4o-mini',
-  tools: [],
-  checkpointer: new MemorySaver()
-})
-
-const config = { configurable: { thread_id: 'ticket-1001' } }
-
-await agent.invoke(
-  { messages: [{ role: 'user', content: '订单 ORD-1024 到哪了？' }] },
-  config
-)
-await agent.invoke(
-  { messages: [{ role: 'user', content: '那什么时候能到？' }] },
-  config
-)`,
-    caption:
-      '同一 thread_id 的第二轮会自动带上第一轮消息；用户不需要重复订单号。'
+    kind: 'p',
+    text: '状态生命周期在 2.4：`checkpointer` 在装配期挂一次，`thread_id` 每请求传，`invoke` 自动读取与保存历史。这里只保留选型表。'
   },
   {
     kind: 'table',
@@ -743,13 +667,13 @@ const trimmed = await trimMessages(state.values.messages, {
   endOn: ['human', 'tool']
 })`,
     caption:
-      'tokenCounter 这里是粗估；生产要换成真实 tokenizer。startOn 保证从 Human 开始，endOn 必须包含 tool：工具循环的最后一条通常是 ToolMessage，只写 human 会把它裁掉，留下没有回填的 tool_calls。'
+      'tokenCounter 这里是粗估；生产要换成真实 tokenizer。startOn 保证从 Human 开始；endOn 决定结尾边界：工具循环的最后一条通常是 ToolMessage，只写 `human` 会把末尾的 AI(tool_calls) 与 Tool 整段一起删掉，风险是过度删除，而不是留下未回填的 tool_calls。'
   },
   {
     kind: 'note',
     tone: 'warn',
     title: '裁剪前先看消息以什么结尾',
-    text: '历史以 Human 结尾（新一轮提问）或 Tool 结尾（工具刚返回）时，上面的边界都安全；历史以 AI 结尾且需要保留最终回答时，不要用 endOn，或把 ai 也加入数组。历史里有 SystemMessage 时加 includeSystem: true，否则系统提示可能被裁掉。'
+    text: '历史以 Human 结尾（新一轮提问）或 Tool 结尾（工具刚返回）时，上面的边界都安全；历史以 AI 结尾且需要保留最终回答时，不要用 endOn，或把 ai 也加入数组。历史里有 SystemMessage 时，注意它可能被裁掉（见 2.4 的 `includeSystem`）。'
   },
   {
     kind: 'note',
@@ -903,19 +827,8 @@ export LANGSMITH_ENDPOINT=https://api.smith.langchain.com`,
       'createAgent、模型、工具默认会读取这些变量并上报 Trace；Trace 会记录输入输出，上线前先脱敏。'
   },
   {
-    kind: 'code',
-    title: '自定义步骤用 traceable 包一层',
-    lang: 'ts',
-    code: String.raw`import { traceable } from 'langsmith/traceable'
-
-const retrieve = traceable(
-  async (query: string) => {
-    return []
-  },
-  { name: 'retrieve' }
-)`,
-    caption:
-      '自定义检索 / 数据库 / 外部 API 也能进入同一棵 Trace；name 用稳定的英文名，方便按 span 名筛选。'
+    kind: 'p',
+    text: '自定义检索 / 数据库 / 外部 API 用 `traceable` 包一层，就能进入同一棵 Trace；name 用稳定的英文名，方便按 span 名筛选。完整示例见 2.6。'
   },
   {
     kind: 'table',
@@ -960,7 +873,7 @@ const retrieve = traceable(
     rows: [
       [
         '每次请求都 `createAgent`',
-        '状态、连接、Trace 全部断裂',
+        '可能丢内存状态、重复初始化连接；Trace 仍会按请求上报，但装配成本被重复支付',
         '启动时装配一次'
       ],
       [
@@ -1020,21 +933,21 @@ const retrieve = traceable(
         id: 's2-7-e1',
         level: '基础',
         question:
-          '打开 `docs/examples/project-02-v1/src/server.ts`，把其中出现的对象与函数按「装配期 / 请求期 / 循环内」分类，指出哪些代码应该移到模块顶层。',
-        hint: '先找 `createAgent`、模型、checkpointer，再找每次请求里的 `invoke` 与 config。',
+          '打开 `docs/examples/project-02-v1/src/agent.ts` 与 `src/server.ts`，把两处出现的对象按「装配期 / 请求期 / 循环内」分类，并指出 `server.ts` 里哪些代码已经在正确的时机。',
+        hint: '先看 `agent.ts` 工厂里的 `createAgent`、模型与 `MemorySaver`，再看 `server.ts` 顶层与请求处理函数里的 `invoke` 与 config。',
         answer:
-          '`createAgent`、模型、`MemorySaver` 应移出请求处理函数；`invoke`、`thread_id`、`context` 留在请求期。',
+          '`createCustomerAgent` 内部的 `createAgent`、模型、中间件与 `MemorySaver` 在装配期执行一次；`server.ts` 顶层调用一次工厂；请求处理函数里只有 `invoke`、`thread_id` 与 `context`。',
         solution:
-          '请求处理函数里只保留入参校验、config 组装、`agent.invoke` 与错误映射；Agent 重建会导致状态与连接断裂。'
+          '请求处理函数只保留入参校验、config 组装、`agent.invoke` 与错误映射；把 `createCustomerAgent` 移进处理函数会导致每次请求重建 Agent，可能丢内存状态并重复初始化连接。'
       },
       {
         id: 's2-7-e2',
         level: '改造',
         question:
-          '给「退款后发送短信」设计一个工具，列出它的入参 Schema、权限上下文与输出 Schema 分别放在哪一层。',
+          '以 2.3 的 `refund` 工具为例，列出它的入参 Schema、权限上下文与输出 Schema 分别放在哪一层。',
         hint: '入参是模型 → 运行时；权限是「谁能调」；输出是模型 → 业务。',
         answer:
-          '入参：orderId + reason；权限：`contextSchema` + `runtime.context.role`；输出：`{ ok, smsId }` + responseFormat。',
+          '入参：`orderId` + `reason`；权限：`contextSchema` + `runtime.context.role`；输出：`{ ok, orderId, reason, refundCny }` + responseFormat。',
         solution:
           '入参 Schema 与 description 放 `tool()`；权限校验放函数体或 `wrapToolCall`；最终输出契约放 `responseFormat`。'
       },

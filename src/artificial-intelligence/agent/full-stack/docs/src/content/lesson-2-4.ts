@@ -16,7 +16,7 @@ export const lesson24: Block[] = [
     title: '运行前检查',
     items: [
       '`cd docs/examples/2-4-memory && bun install` 已执行',
-      '`bun run demo` 用假模型输出 3 个 PASS（机制示例）；02 项目用真实模型验收',
+      '`bun run demo` 用假模型输出 4 个 PASS（机制示例）；02 项目用真实模型验收',
       '示例依赖 `langchain@1.6.x` / `@langchain/core@1.x` / `@langchain/langgraph@1.x`'
     ]
   },
@@ -194,7 +194,42 @@ const trimmed = await trimMessages(state.values.messages, {
   endOn: ['human', 'tool']
 })`,
     caption:
-      '片段：`state` 来自上文 `agent.graph.getState`。tokenCounter 这里是粗估；生产要换成真实 tokenizer。startOn 保证从 Human 开始，endOn 必须包含 tool：工具循环的最后一条通常是 ToolMessage，只写 human 会把它裁掉，留下没有回填的 tool_calls。'
+      '片段：`state` 来自上文 `agent.graph.getState`。tokenCounter 这里是粗估；生产要换成真实 tokenizer。startOn 保证从 Human 开始；endOn 决定结尾边界：工具循环的最后一条通常是 ToolMessage，只写 `human` 会把末尾的 AI(tool_calls) 与 Tool 整段一起删掉，风险是过度删除，而不是留下未回填的 tool_calls。'
+  },
+  {
+    kind: 'note',
+    tone: 'tip',
+    title: 'SystemMessage 默认可能被裁掉',
+    text: '`trimMessages` 只保留 `startOn` / `endOn` 边界内的消息。历史里有 SystemMessage 且需要保留时，设 `includeSystem: true`，或把 system 放在裁剪之外单独拼接。'
+  },
+  {
+    kind: 'code',
+    title: '裁剪必须接进模型输入（片段）',
+    lang: 'ts',
+    code: String.raw`import { createAgent, createMiddleware, trimMessages } from 'langchain'
+
+const TrimHistory = createMiddleware({
+  name: 'TrimHistory',
+  wrapModelCall: async (request, handler) => {
+    const messages = await trimMessages(request.messages, {
+      maxTokens: 1200,
+      strategy: 'last',
+      tokenCounter: (items) => items.length * 40,
+      startOn: 'human',
+      endOn: ['human', 'tool']
+    })
+    // 只算 trimmed 不会改变模型输入，必须写回 request.messages
+    return handler({ ...request, messages })
+  }
+})
+
+const agent = createAgent({
+  model: 'openai:gpt-4o-mini',
+  tools: [],
+  middleware: [TrimHistory]
+})`,
+    caption:
+      '离线调用 `trimMessages` 只得到一个新数组；把它放进 `wrapModelCall` 并交给 `handler`，模型才真的看到裁剪后的历史。示例工程的「trimMessages 进入模型输入」断言验证了这条链路。'
   },
   {
     kind: 'code',
@@ -257,7 +292,7 @@ const agent = createAgent({
   { kind: 'h2', text: '验收清单' },
   {
     kind: 'p',
-    text: '最小可运行工程在 `docs/examples/2-4-memory`。在 `docs/` 下运行 `cd examples/2-4-memory && bun install && bun run demo`，会看到 3 个 PASS：同一工单第二轮带上订单号、不同工单隔离、`trimMessages` 裁剪。它使用假模型，不需要真实 LLM。'
+    text: '最小可运行工程在 `docs/examples/2-4-memory`。在 `docs/` 下运行 `cd examples/2-4-memory && bun install && bun run demo`，会看到 4 个 PASS：同一工单第二轮带上订单号、不同工单隔离、`trimMessages` 进入模型输入、离线裁剪边界。它使用假模型，不需要真实 LLM。'
   },
   {
     kind: 'checklist',
