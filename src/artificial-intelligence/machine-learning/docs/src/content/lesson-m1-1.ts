@@ -375,14 +375,6 @@ export const lessonM11: Block[] = [
     text: '面试问答'
   },
   {
-    kind: 'h3',
-    text: '面试题 1：监督、自监督、强化学习，一句话区别？'
-  },
-  {
-    kind: 'h3',
-    text: '面试题 2：为什么说 LLM 是自监督的？'
-  },
-  {
     kind: 'qa',
     items: [
       {
@@ -429,37 +421,17 @@ export const lessonM11: Block[] = [
       {
         label: 'scikit-learn 官方用户指南 · Unsupervised learning（含聚类）',
         href: 'https://scikit-learn.org/stable/unsupervised_learning.html',
-        note: '聚类作为经典无监督任务的官方定义（[聚类章节直达](https://scikit-learn.org/stable/modules/clustering.html)）'
-      },
-      {
-        label: '聚类章节直达',
-        href: 'https://scikit-learn.org/stable/modules/clustering.html',
-        note: '）'
+        note: '聚类作为经典无监督任务的官方定义'
       },
       {
         label: 'BGE-M3 模型卡（Hugging Face）',
         href: 'https://huggingface.co/BAAI/bge-m3',
-        note: '检索场景 Embedding 的相似度学习目标实例（本模块大纲 §11 链接，04 模块会深读）'
-      },
-      {
-        label: 'nanoGPT',
-        href: 'https://github.com/karpathy/nanoGPT',
-        note: '[microgpt](https://gist.github.com/karpathy/8627fe009c40f57531cb18360106ce95) / [tiktoken](https://github.com/openai/tiktoken) 等清单见模块大纲 §11'
-      },
-      {
-        label: 'microgpt',
-        href: 'https://gist.github.com/karpathy/8627fe009c40f57531cb18360106ce95',
-        note: '[tiktoken](https://github.com/openai/tiktoken) 等清单见模块大纲 §11'
-      },
-      {
-        label: 'tiktoken',
-        href: 'https://github.com/openai/tiktoken',
-        note: '等清单见模块大纲 §11'
+        note: '检索场景 Embedding 的相似度学习目标实例（04 模块会深读）'
       }
     ]
   },
   {
     kind: 'p',
-    text: '全篇概念（范式划分、四类任务、训练/推理二分）属于机器学习通用体系知识；凡涉及「版本 / 关键信息断言」处均已挂官方或一级来源，其余类比性表述为通用教学概念，不另设出处。 ---'
+    text: '全篇概念（范式划分、四类任务、训练/推理二分）属于机器学习通用体系知识；凡涉及「版本 / 关键信息断言」处均已挂官方或一级来源，其余类比性表述为通用教学概念，不另设出处。'
   }
 ]

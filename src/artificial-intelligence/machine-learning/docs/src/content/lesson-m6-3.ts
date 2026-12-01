@@ -234,7 +234,7 @@ export const lessonM63: Block[] = [
     items: [
       {
         id: 'm6-3-e1',
-        level: '基础',
+        level: '设计',
         question:
           '按 §5 模板为阶段 1 项目（或一个你熟悉的真实业务）写一份完整选型方案，五节齐全： - 场景必须有真实约束（语料规模、QPS 预算、数据合规有没有这条线） - Embedding 结论必须引用 06-2 审计的具体数字（哪怕只是「当前 baseline 的 recall@5 = 0.6，期望混合检索后 ≥ 0.75」） - 取舍理由至少写两条：「为什么不用方案 X」「什么信号出现会换」',
         hint: '- 一切拿不准的数字优先实测，其次查官方文档，最后才是榜单——三者在信任序上递减 - 若审计数据没有、时间不允许完整跑 06-2，允许用「量化目标 + 待验证」标注替代，但必须写出「验证这个目标的指标与动作」 - 练习的隐藏考点：每选一个模型，能否脱口而出它的「三张账」立场（开源/闭源、维度策略、上下文、多模态）；说不出就回到 §2 重读该节 - 方案稿建议沉淀为 `RAG-选型方案.md`，与 06-2 的 `RAG-审计报告.md` 配套存档——这是模块 06 的验收产出',
@@ -398,7 +398,7 @@ export const lessonM63: Block[] = [
       {
         label: 'Gemini Embedding 官方发布（Google Developers Blog）',
         href: 'https://developers.googleblog.com/gemini-embedding-available-gemini-api/',
-        note: 'Gemini Embedding 001 的文本基线；多模态续集 `gemini-embedding-2` 见 [Gemini API Embeddings 文档](https://ai.google.dev/gemini-api/docs/embeddings)'
+        note: 'Gemini Embedding 001 的文本基线；多模态续集 `gemini-embedding-2` 见 Gemini API Embeddings 文档'
       },
       {
         label: 'Gemini API Embeddings 文档',
@@ -407,7 +407,7 @@ export const lessonM63: Block[] = [
       {
         label: 'Cohere Embed v4 变更日志',
         href: 'https://docs.cohere.com/changelog/embed-multimodal-v4',
-        note: '多模态、128K 上下文、二进制压缩的出厂商口径；[Cohere Embeddings 文档](https://docs.cohere.com/docs/embeddings/) 有 `embed-v4.0` 的使用与 `input_type` 约定'
+        note: '多模态、128K 上下文、二进制压缩的出厂商口径；Cohere Embeddings 文档有 `embed-v4.0` 的使用与 `input_type` 约定'
       },
       {
         label: 'Cohere Embeddings 文档',
@@ -420,10 +420,6 @@ export const lessonM63: Block[] = [
         note: '中文 + 混合检索原生支持，04-2 已读模型卡'
       }
     ]
-  },
-  {
-    kind: 'p',
-    text: ''
   },
   {
     kind: 'h2',

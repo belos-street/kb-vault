@@ -289,7 +289,7 @@ export const lessonM31: Block[] = [
   {
     kind: 'code',
     lang: 'python',
-    code: 'import torch\n\ntorch.manual_seed(0)\n\n# 模拟数据：真值 y = 2x + 1，20 个采样点\nx = torch.linspace(-1, 1, 20)\ny = 2.0 * x + 1.0\n\n# 要学习的参数（叶子，requires_grad=True）\nw = torch.tensor(0.0, requires_grad=True)\nb = torch.tensor(0.0, requires_grad=True)\n\n# 训练 100 步：前向 → backward → 更新参数（no_grad）→ 清梯度\nfor step in range(100):\n    pred = w * x + b                      # 前向：广播 + 线性\n    loss = ((pred - y) ** 2).mean()       # 损失：均方误差\n    loss.backward()                       # 反向：梯度入 w.grad / b.grad\n\n    with torch.no_grad():                 # 更新不进计算图\n        w -= 0.1 * w.grad\n        b -= 0.1 * b.grad\n        w.grad.zero_()                    # 清零，避免累积\n        b.grad.zero_()\n\n    if step in (0, 50, 99):\n        print(f"step {step:3d}  loss={loss.item():.4f}  w={w.item():.4f}  b={b.item():.4f}")\n\n# 示例输出（torch 2.13 CPU 实测；数值随 torch 版本略有浮动，但趋势确定）：\n# step   0  loss=2.4737  w=0.1474  b=0.2000   ← 打印发生在第一次参数更新之后\n# step  50  loss=0.0007  w=1.9597  b=1.0000\n# step  99  loss=0.0000  w=1.9991  b=1.0000'
+    code: 'import torch\n\ntorch.manual_seed(0)\n\n# 模拟数据：真值 y = 2x + 1，20 个采样点\nx = torch.linspace(-1, 1, 20)\ny = 2.0 * x + 1.0\n\n# 要学习的参数（叶子，requires_grad=True）\nw = torch.tensor(0.0, requires_grad=True)\nb = torch.tensor(0.0, requires_grad=True)\n\n# 训练 100 步：前向 → backward → 更新参数（no_grad）→ 清梯度\nfor step in range(100):\n    pred = w * x + b                      # 前向：广播 + 线性\n    loss = ((pred - y) ** 2).mean()       # 损失：均方误差\n    loss.backward()                       # 反向：梯度入 w.grad / b.grad\n\n    with torch.no_grad():                 # 更新不进计算图\n        w -= 0.1 * w.grad\n        b -= 0.1 * b.grad\n        w.grad.zero_()                    # 清零，避免累积\n        b.grad.zero_()\n\n    if step in (0, 50, 99):\n        print(f"step {step:3d}  loss={loss.item():.4f}  w={w.item():.4f}  b={b.item():.4f}")\n\n# 示例输出（CPU 实测；数值随 torch 版本略有浮动，但趋势确定）：\n# step   0  loss=2.4737  w=0.1474  b=0.2000   ← 打印发生在第一次参数更新之后\n# step  50  loss=0.0007  w=1.9597  b=1.0000\n# step  99  loss=0.0000  w=1.9991  b=1.0000'
   },
   {
     kind: 'p',
@@ -304,7 +304,7 @@ export const lessonM31: Block[] = [
     title: '实践练习',
     items: [
       {
-        id: 'm3-1-e2',
+        id: 'm3-1-e1',
         level: '改造',
         question:
           '写一小段 PyTorch，用 `backward()` 求 $z = x^2 + 3xy + y^2$ 在 (x=1, y=2) 处对 x、y 的梯度，并与手算的偏导公式对照。',
@@ -313,7 +313,7 @@ export const lessonM31: Block[] = [
           '`x.grad` 与手算一致（8.0），`y.grad` 与手算一致（7.0）；能对同事讲清「autograd 的输出永远可以用手算/符号求导交叉验证」。'
       },
       {
-        id: 'm3-1-e3',
+        id: 'm3-1-e2',
         level: '排障',
         question:
           '把第 4 节 micrograd 的示例（z = x * y + 2）改用 PyTorch 实现，并打印三者的梯度，输出应数值一致。',

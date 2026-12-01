@@ -128,7 +128,7 @@ export const lessonM32: Block[] = [
   },
   {
     kind: 'p',
-    text: '真实输出（torch 2.13 实测）里有三个值得记下的点：'
+    text: '真实输出（CPU 实测）里有三个值得记下的点：'
   },
   {
     kind: 'list',
@@ -211,7 +211,7 @@ export const lessonM32: Block[] = [
     title: '实践练习',
     items: [
       {
-        id: 'm3-2-e2',
+        id: 'm3-2-e1',
         level: '改造',
         question:
           '用 torch 3 行实现 cosine；拿同一对文本向量分别算 cosine 与欧氏距离，观察两者排序是否一致，并解释差异。',
@@ -220,7 +220,7 @@ export const lessonM32: Block[] = [
           '能回答「为什么文本检索常选 cosine（对向量长度不敏感）」；能举出反例：当向量长度本身携带信息时，欧氏距离才有意义。'
       },
       {
-        id: 'm3-2-e3',
+        id: 'm3-2-e2',
         level: '排障',
         question:
           '把案例三扩展成「1 个 query 对 10 个候选文档一次打分并取 top-3」；再用 NumPy 手写一遍 cosine，比较两版输出。',

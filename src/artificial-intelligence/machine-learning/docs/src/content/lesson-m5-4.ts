@@ -296,7 +296,7 @@ export const lessonM54: Block[] = [
     items: [
       {
         id: 'm5-4-e1',
-        level: '基础',
+        level: '设计',
         question:
           '给以下 5 个场景各给出选型结论和一句话理由，写下来（这是你的选型样本库起点）： 1. 公司内部 5000 份产品手册，员工随时问「某参数在哪台设备上用」——不能答错、要可溯源 2. 客服机器人要按公司模板输出工单 JSON（字段固定，格式错了工单系统就崩） 3. 让模型把长篇小说（100 万字）读一遍后写梗概，预算有限 4. 法务要求「每次报价单的条款措辞完全一致」且延迟 < 300ms 5. 本地离线设备（24GB 消费卡）上处理 200K 日志找异常模式',
         hint: '- 场景 1 是 RAG 教科书场景（私有知识 + 可溯源）；场景 2 是「结构化输出约束 + Prompt 模板」（05-1 §5 的机理直接适用）；场景 3 与「长上下文成本」（05-3 §4 的账）强相关——先问能否拆章 RAG 再考虑长上下文模型；场景 4 先问「措辞一致」是知识还是风格——是风格 → 微调；场景 5 典型「本地上长文 + 端侧」→ Mamba/混合架构或长窗量化模型，别上 128K Transformer 全家桶 - 判断顺序建议固定：**先问知识（可更新？可溯源？）→ 再问格式（结构化？风格？）→ 最后问预算（算力/延迟）**，三问下来答案自然浮现 - 每个结论试着用一句话对照 §4.1 公式「知识在哪 × 多久变 × 多贵」复核一遍',
@@ -451,12 +451,12 @@ export const lessonM54: Block[] = [
       {
         label: 'nanoGPT（karpathy）',
         href: 'https://github.com/karpathy/nanoGPT',
-        note: '[microgpt（karpathy 200 行全链路）](https://gist.github.com/karpathy/8627fe009c40f57531cb18360106ce95) —— 模块 05 全部靶子共读'
+        note: '模块 05 的矩阵化对照实现（已标记 deprecated）'
       },
       {
         label: 'microgpt（karpathy 200 行全链路）',
         href: 'https://gist.github.com/karpathy/8627fe009c40f57531cb18360106ce95',
-        note: '—— 模块 05 全部靶子共读'
+        note: '模块 05 全部靶子，200 行 Python 全链路'
       },
       {
         label: 'Attention Is All You Need',
@@ -466,7 +466,7 @@ export const lessonM54: Block[] = [
       {
         label: 'bge-m3（智源，混合向量）',
         href: 'https://huggingface.co/BAAI/bge-m3',
-        note: '与 [MTEB 榜单](https://huggingface.co/spaces/mteb/leaderboard) —— 下模块嵌入选型的检索侧'
+        note: 'MTEB 榜单：下模块嵌入选型的检索侧'
       },
       {
         label: 'MTEB 榜单',
@@ -474,9 +474,5 @@ export const lessonM54: Block[] = [
         note: '下模块嵌入选型的检索侧'
       }
     ]
-  },
-  {
-    kind: 'p',
-    text: ''
   }
 ]

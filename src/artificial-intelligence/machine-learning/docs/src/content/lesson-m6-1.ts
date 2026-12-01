@@ -230,11 +230,11 @@ export const lessonM61: Block[] = [
   {
     kind: 'code',
     lang: 'typescript',
-    code: "// min-rewrite-demo.ts —— query 改写前后检索对比（教学 mock 版）\n// 伪代码接口 ①：rewrite(q) = 调 LLM 改写（真实工程：轻量模型 + 「压缩为独立可检索问题」prompt）\n// 伪代码接口 ②：search(q)  = 调向量库取 top-k（真实工程：Embedding + cosine）\nconst rewrite = (raw: string) =>\n  raw === '退货钱什么时候能到' ? '退款到账时间' : raw // 仅演示：改写把碎片口语对齐成文档语言\n\nconst DOCS = [\n  { id: 'd1', text: '退款到账时间：确认收货后 7 个工作日内' }, // 目标文档\n  { id: 'd2', text: '取消订单后优惠券 24 小时内返还账户' },\n  { id: 'd3', text: '提交工单后一个工作日内响应' }\n]\n\nfunction score(query: string, doc: string): number {\n  // 词面子串命中计数，仅教学用途；真实工程这里是向量的 cosine 相似度\n  return query.split(' ').filter((w) => w && doc.includes(w)).length\n}\nconst search = (q: string, k = 2) =>\n  DOCS.map((d) => ({ id: d.id, s: score(q, d.text) })).sort((a, b) => b.s - a.s).slice(0, k)\n\nconst raw = '退货钱什么时候能到' // 用户原话：与任何文档无语义/词面重合\nconst rw = rewrite(raw)          // 改写：与 d1 共享「退款到账时间」子串\n\nconst fmt = (r: { id: string; s: number }[]) => r.map((d) => `${d.id}:${d.s}`).join(' ')\nconsole.log('改写前 top2:', search(raw).map((d) => d.id), '分数:', fmt(search(raw)), '(零命中 → 回退/答案劣化)')\nconsole.log('改写后 top2:', search(rw).map((d) => d.id), '分数:', fmt(search(rw)), '(d1 直接命中)')\n// 输出：改写前 top2: [ 'd1', 'd2' ] 分数: d1:0 d2:0  → top2 同分（都是 0），零区分度\n//       改写后 top2: [ 'd1', 'd2' ] 分数: d1:1 d2:0  → 只有 d1 命中「退款到账时间」"
+    code: "// min-rewrite-demo.ts —— query 改写前后检索对比（教学 mock 版）\n// 伪代码接口 ①：rewrite(q) = 调 LLM 改写（真实工程：轻量模型 + 「压缩为独立可检索问题」prompt）\n// 伪代码接口 ②：search(q)  = 调向量库取 top-k（真实工程：Embedding + cosine）\nconst rewrite = (raw: string) =>\n  raw === '退货钱什么时候能到' ? '退款到账时间' : raw // 仅演示：改写把碎片口语对齐成文档语言\n\nconst DOCS = [\n  { id: 'd1', text: '退款到账时间：确认收货后 7 个工作日内' }, // 目标文档\n  { id: 'd2', text: '退货后退款原路返回，优惠券 24 小时内返还账户' },\n  { id: 'd3', text: '提交工单后一个工作日内响应' }\n]\n\nconst KEYWORDS = ['退货', '退款', '到账', '时间']\nfunction score(query: string, doc: string): number {\n  // 关键词命中计数，仅教学用途；真实工程这里是向量的 cosine 相似度\n  return KEYWORDS.filter((w) => query.includes(w) && doc.includes(w)).length\n}\nconst search = (q: string, k = 2) =>\n  DOCS.map((d) => ({ id: d.id, s: score(q, d.text) })).sort((a, b) => b.s - a.s).slice(0, k)\n\nconst raw = '退货钱什么时候能到' // 用户原话：只和 d2 共享「退货」\nconst rw = rewrite(raw)          // 改写：与 d1 共享「退款到账时间」子串\n\nconst fmt = (r: { id: string; s: number }[]) => r.map((d) => `${d.id}:${d.s}`).join(' ')\nconsole.log('改写前 top2:', search(raw).map((d) => d.id), '分数:', fmt(search(raw)), '(被「退货」带偏)')\nconsole.log('改写后 top2:', search(rw).map((d) => d.id), '分数:', fmt(search(rw)), '(d1 第一)')\n// 输出：改写前 top2: [ 'd2', 'd1' ] 分数: d2:1 d1:0  → 被「退货」带偏\n//       改写后 top2: [ 'd1', 'd2' ] 分数: d1:3 d2:1  → 目标文档 d1 第一"
   },
   {
     kind: 'p',
-    text: '输出结论一句话：**同一条用户话，不改写检索等于空查，改写后第一命即中——query 改写的价值就在这 10 行里。**'
+    text: '输出结论一句话：**同一条用户话，不改写会被「退货」带偏，改写后目标文档 d1 第一——query 改写的价值就在这 10 行里。**'
   },
   {
     kind: 'h2',
@@ -383,7 +383,7 @@ export const lessonM61: Block[] = [
     items: [
       {
         id: 'm6-1-e1',
-        level: '基础',
+        level: '改造',
         question:
           '从阶段 1 任一 RAG 项目里挑一个检索场景，**只拧一个旋钮**，做一次前后对比，产出「前 5 命中目检表」+ 三句结论： 1. 场景 A：改 chunk —— 把固定长度硬切改成「结构优先切分」（或调整 size/overlap），重新索引后跑同一批查询 2. 场景 B：上 query 改写 —— 对 5-10 条「碎片口语查询」做改写后再检索，对照命中变化',
         hint: '- 控制变量：一次只动一个旋钮，其余配置不动，否则无法归因 - 用 5-10 条「真实但难命中」的查询，别用理想的完整问句——碎片查询才是现状 - 目检标准：「前 5 命中里，有没有一条能直接支撑回答这个问题」，并记录它排在位置几 - 阶段 1 若项目已不可运行，把查询与文档抽出来，用一个最小脚本模拟对比（参照 §3.4 的最小案例）',
@@ -474,7 +474,7 @@ export const lessonM61: Block[] = [
       {
         label: 'Qwen3-Embedding 官方博客',
         href: 'https://qwenlm.github.io/blog/qwen3-embedding/',
-        note: '同一家还发布了 Qwen3-Reranker（0.6B/4B/8B），rerank 精排可选的现成开源模型；代码与权重见 [GitHub qwenlm/qwen3-embedding](https://github.com/qwenlm/qwen3-embedding)'
+        note: '同一家还发布了 Qwen3-Reranker（0.6B/4B/8B），rerank 精排可选的现成开源模型；代码与权重见 GitHub qwenlm/qwen3-embedding'
       },
       {
         label: 'GitHub qwenlm/qwen3-embedding',
@@ -496,9 +496,5 @@ export const lessonM61: Block[] = [
         note: '选 Embedding 前的第一站'
       }
     ]
-  },
-  {
-    kind: 'p',
-    text: ''
   }
 ]
