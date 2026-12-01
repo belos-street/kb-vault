@@ -133,8 +133,8 @@ export const lessonM53: Block[] = [
   },
   {
     kind: 'code',
-    lang: 'typescript',
-    code: 'kvKeys[li].push(k);   // 新 token 的 K 入缓存\nkvVals[li].push(v);   // 新 token 的 V 入缓存'
+    lang: 'python',
+    code: 'keys[li].append(k)   # 新 token 的 K 入缓存\nvalues[li].append(v) # 新 token 的 V 入缓存'
   },
   {
     kind: 'p',
@@ -336,9 +336,9 @@ export const lessonM53: Block[] = [
     items: [
       {
         id: 'm5-3-e1',
-        level: '基础',
+        level: '改造',
         question:
-          '1. 用 §4.1 公式，对配置 $L=48$ 层、$d_{model}=8192$、bf16 的「近似 70B 规模」模型，算出 4K / 32K / 128K 三档的 KV 显存，并对比它的权重显存（约 140 GB） 2. 打开 microgpt.ts，把 `block_size` 从 16 改成 64，重新训练并对比「单步耗时」与名字质量；思考为什么推理循环也变慢了（它没有用我们 §3 讲的增量技巧吗？提示：microgpt 训练时是逐位置重算的，代价正是 §3.2 的 O(n³) 朴素版——但它只有 4K 参数，随便算） 3. 到 API 后台看一眼你常用模型的上下文窗口与价格，把「长 prompt 1M token」的账单写出来（留档）',
+          '1. 用 §4.1 公式，对配置 $L=48$ 层、$d_{model}=8192$、bf16 的「近似 70B 规模」模型，算出 4K / 32K / 128K 三档的 KV 显存，并对比它的权重显存（约 140 GB） 2. 打开 microgpt.py，把 `block_size` 从 16 改成 64，重新训练并对比「单步耗时」与名字质量；思考为什么推理循环也变慢了（它没有用我们 §3 讲的增量技巧吗？提示：microgpt 训练时是逐位置重算的，代价正是 §3.2 的 O(n³) 朴素版——但它只有 4K 参数，随便算） 3. 到 API 后台看一眼你常用模型的上下文窗口与价格，把「长 prompt 1M token」的账单写出来（留档）',
         hint: '- 实验 1 是纯查表乘法；重点不是算出精确数字，而是建立直觉：**KV 显存 ≈ 权重显存的一半甚至相当，128K 直接吃垮单卡** - 实验 2 改一个常量就能跑；如果你发现训练慢了很多，那正是从 O(n²·n)（训练逐位置）到 O(n²)（推理带缓存）的体感证据——再小声说一句，nanoGPT 矩阵化训练之所以快，就是因为它把「逐位置循环」换成了「一次矩阵前向」，这正是工程优化，不在本篇边界内 - 实验 3 注意「输入 token 单价 vs 输出 token 单价」往往是 3~4 倍差：长 prompt 的账在 prefill，长输出的账在 decode',
         answer:
           '你能不看资料完成「上下文 $n$ → 注意力 O(n²)、KV O(nLd)、prefill/decode 两阶段」的完整推导；给一个业务场景（如 200 页合同分析）能直接拍板选型（RAG 分章检索 vs 128K 全量塞入）并报出成本量级。'
@@ -442,7 +442,7 @@ export const lessonM53: Block[] = [
       {
         label: 'microgpt（karpathy）',
         href: 'https://gist.github.com/karpathy/8627fe009c40f57531cb18360106ce95',
-        note: '—— `block_size`、`keys/values` 缓存就是本篇全部概念的源码源头'
+        note: '`block_size`、`keys/values` 缓存就是本篇全部概念的源码源头'
       },
       {
         label: 'nanoGPT（karpathy）',
@@ -460,9 +460,5 @@ export const lessonM53: Block[] = [
         note: '05-4 讲架构选型时会用到的实测数据'
       }
     ]
-  },
-  {
-    kind: 'p',
-    text: ''
   }
 ]

@@ -200,7 +200,7 @@ export const lessonM52: Block[] = [
   {
     kind: 'code',
     lang: 'python',
-    code: "# 源码位置：gpt() 注意力块开头\nq = linear(x, state_dict[f'layer{li}.attn_wq'])  # q: list[Value]，长度 16\nk = linear(x, state_dict[f'layer{li}.attn_wk'])\nv = linear(x, state_dict[f'layer{li}.attn_wv'])\nkv_keys[li].append(k)   # 把本次的 K 存进 KV 缓存\nkv_vals[li].append(v)   # 把本次的 V 存进 KV 缓存"
+    code: "# 源码位置：gpt() 注意力块开头\nq = linear(x, state_dict[f'layer{li}.attn_wq'])  # q: list[Value]，长度 16\nk = linear(x, state_dict[f'layer{li}.attn_wk'])\nv = linear(x, state_dict[f'layer{li}.attn_wv'])\nkeys[li].append(k)   # 把本次的 K 存进 KV 缓存\nvalues[li].append(v)   # 把本次的 V 存进 KV 缓存"
   },
   {
     kind: 'p',
@@ -217,7 +217,7 @@ export const lessonM52: Block[] = [
   {
     kind: 'code',
     lang: 'python',
-    code: '# 源码位置：gpt() 的注意力头循环 for h in range(n_head)\nhs = h * head_dim                                  # 头 h 的起始维度\nq_h = q[hs:hs + head_dim]                          # 本头的 Q（4 维）\nk_h = [ki[hs:hs + head_dim] for ki in kv_keys[li]] # 本头的所有历史 K\nv_h = [vi[hs:hs + head_dim] for vi in kv_vals[li]] # 本头的所有历史 V\n\nscale = head_dim ** 0.5                            # √d_k = 2\n# 逐历史位置算相关分数：Q·K / √d_k\nattn_logits = [\n    sum(q_h[j] * k_h[t][j] for j in range(head_dim)) / scale\n    for t in range(len(k_h))\n]\nattn_weights = softmax(attn_logits)                # 分数 → 权重（和为 1）\n# 按权重混合历史 V：输出 = Σ_t w_t · v_t\nfor j in range(head_dim):\n    x_attn.append(sum(attn_weights[t] * v_h[t][j] for t in range(len(v_h))))'
+    code: '# 源码位置：gpt() 的注意力头循环 for h in range(n_head)\nhs = h * head_dim                                  # 头 h 的起始维度\nq_h = q[hs:hs + head_dim]                          # 本头的 Q（4 维）\nk_h = [ki[hs:hs + head_dim] for ki in keys[li]] # 本头的所有历史 K\nv_h = [vi[hs:hs + head_dim] for vi in values[li]] # 本头的所有历史 V\n\nscale = head_dim ** 0.5                            # √d_k = 2\n# 逐历史位置算相关分数：Q·K / √d_k\nattn_logits = [\n    sum(q_h[j] * k_h[t][j] for j in range(head_dim)) / scale\n    for t in range(len(k_h))\n]\nattn_weights = softmax(attn_logits)                # 分数 → 权重（和为 1）\n# 按权重混合历史 V：输出 = Σ_t w_t · v_t\nfor j in range(head_dim):\n    x_attn.append(sum(attn_weights[t] * v_h[t][j] for t in range(len(v_h))))'
   },
   {
     kind: 'p',
@@ -247,7 +247,7 @@ export const lessonM52: Block[] = [
   {
     kind: 'list',
     items: [
-      '训练循环对 `pos_id` **逐个位置**处理（每个位置只见 `kvKeys` 里已 push 的左侧 K/V）',
+      '训练循环对 `pos_id` **逐个位置**处理（每个位置只见 `keys` 里已 push 的左侧 K/V）',
       '代码流程天然「左侧先算、进缓存、右侧后算」——后一个位置根本拿不到未来的 K/V，想偷看都偷看不了'
     ],
     ordered: false
@@ -330,7 +330,7 @@ export const lessonM52: Block[] = [
     items: [
       {
         id: 'm5-2-e1',
-        level: '基础',
+        level: '改造',
         question:
           '在 microgpt（Python 原版，`python microgpt.py` 直接跑）基础上做三个实验，各记录一行结论： 1. **改头数**：把 `n_head` 从 4 改到 8（`head_dim` 自动变 2），观察训练 loss 曲线与推理名字质量是否变化；再改到 1（单头 = 16 维一个头），观察是否还能学会 2. **拆比例**：把 `head_dim ** 0.5`（缩放）改成 `1.0`（不缩放）和 `head_dim`（过度缩放）各训练一次，对比 loss 曲线 3. **读原文**：在 microgpt.py 原版里定位 `attn_logits` 一行，把 `keys` / `values` 的作用注释出来（像 5.3 那样）',
         hint: '- 实验 1 是「改配置即可」的最小实验——microgpt 里改 `n_head` 后 `head_dim = n_embd // n_head` 自动联动；头数是超参，太多/太少都可能让训练变慢或效果变差，留意 loss 打印 - 实验 2 直接演示 §3 的「为什么缩放」：不缩放时 4 维点积数值略大，短序列里或许看不出差别；把 train 数据换成长名字（或增大 block_size）后，饱和效应会更明显——**先记住结论：除以 $\\sqrt{d_k}$ 是让 dot product 的方差保持稳定** - 实验 3 是「背书式复述」练习：自己把第 5.3 节的注释对着 Python 版重写一遍，能独立完成说明真读懂了 QKV 流程',
@@ -454,9 +454,5 @@ export const lessonM52: Block[] = [
         note: '单头/多头注意力动画演示'
       }
     ]
-  },
-  {
-    kind: 'p',
-    text: ''
   }
 ]
