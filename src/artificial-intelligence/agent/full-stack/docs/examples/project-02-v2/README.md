@@ -14,15 +14,16 @@ bun install
 bun run demo
 ```
 
-预期 7 个 PASS：
+预期 8 个 PASS：
 
 1. 图按 `agent → tools → agent` 跑通 FAQ 工具循环，`events` 由 reducer 追加。
-2. 退款触发 `interrupt`，`approve` 后继续执行 `refund`。
+2. 退款触发 `interrupt`，`approve` 后继续执行 `refund`，且恢复不重置 `steps`。
 3. `reject` 后不执行退款，同一轮所有挂起 `tool_call` 都补 error `ToolMessage`。
-4. 模型反复要工具时，业务上限 `MAX_STEPS` 截断并转人工，不抛 `GraphRecursionError`。
-5. 裸环在 `recursionLimit: 3` 下抛 `GraphRecursionError`。
-6. 两轮工具后的正常回答不被业务计数器误判成 `fallback`。
-7. 非 `admin` 调用退款时，`permission_denied` 冒泡到入口映射 403。
+4. 模型反复要工具时，业务上限 `MAX_STEPS` 截断并转人工；fallback 为当前轮所有 `tool_call` 补 `ToolMessage`，不抛 `GraphRecursionError`。
+5. 同一 `thread_id` 的下一轮请求把 `steps` 重置为 0，不被上一次 `fallback` 影响。
+6. 裸环在 `recursionLimit: 3` 下抛 `GraphRecursionError`。
+7. 两轮工具后的正常回答不被业务计数器误判成 `fallback`。
+8. 非 `admin` 调用退款时，`permission_denied` 冒泡到入口映射 403。
 
 ## CLI 对话
 
@@ -76,7 +77,7 @@ curl -s http://127.0.0.1:8787/api/chat \
 | `src/state.ts` | `CustomerState`：messages / intent / approved / steps / events |
 | `src/tools.ts` | `search_faq` 与 `refund`，退款工具内部校验 `admin` |
 | `src/graph.ts` | 图装配：agent / tools / approval / fallback + 两条条件边 |
-| `src/demo.ts` | 假模型，7 条断言，不需要 Key |
+| `src/demo.ts` | 假模型，8 条断言，不需要 Key |
 | `src/chat.ts` | CLI 入口，演示 `interrupt` → `Command({ resume })` |
 | `src/server.ts` | Hono 入口，复用 v1 的 API Key 鉴权 |
 
