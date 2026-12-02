@@ -23,6 +23,83 @@ export const lesson41: Block[] = [
     title: '图的四要素',
     text: 'State 是所有节点共享的数据总线；Node 是只做一件事的函数；Edge 决定下一步去哪；Graph 负责按边调度，`compile()` 之后才能 `invoke`。四个概念在下面的最小例子里都会出现。'
   },
+  { kind: 'h2', text: '图怎么跑：superstep 三阶段' },
+  {
+    kind: 'p',
+    text: '一次 `invoke` 由一连串 superstep 组成，每个 superstep 分三段：计划、执行、提交。并行、reducer、checkpoint 的位置都由这三段决定。'
+  },
+  {
+    kind: 'diagram',
+    title: '一个 superstep 的三个阶段',
+    caption:
+      '计划按当前 State 选节点；执行阶段所有节点读同一份快照；提交阶段统一按 reducer 合并，生成下一轮输入。',
+    width: 920,
+    height: 300,
+    groups: [{ label: '第 N 个 superstep', x: 12, y: 20, w: 700, h: 210 }],
+    nodes: [
+      {
+        id: 'plan',
+        label: '计划',
+        sub: '按 State 选节点',
+        x: 36,
+        y: 96,
+        w: 150,
+        h: 58,
+        tone: 'accent'
+      },
+      {
+        id: 'a',
+        label: 'agent',
+        sub: '读本轮快照',
+        x: 240,
+        y: 48,
+        w: 150,
+        h: 52,
+        tone: 'blue'
+      },
+      {
+        id: 'b',
+        label: 'audit',
+        sub: '读本轮快照',
+        x: 240,
+        y: 142,
+        w: 150,
+        h: 52,
+        tone: 'blue'
+      },
+      {
+        id: 'commit',
+        label: '提交',
+        sub: '按 reducer 合并',
+        x: 460,
+        y: 96,
+        w: 180,
+        h: 58,
+        tone: 'violet'
+      },
+      {
+        id: 'next',
+        label: '下一轮 superstep',
+        sub: '新快照',
+        x: 760,
+        y: 100,
+        w: 140,
+        h: 50,
+        tone: 'muted'
+      }
+    ],
+    edges: [
+      { from: 'plan', to: 'a' },
+      { from: 'plan', to: 'b' },
+      { from: 'a', to: 'commit' },
+      { from: 'b', to: 'commit' },
+      { from: 'commit', to: 'next', label: '生成输入' }
+    ]
+  },
+  {
+    kind: 'p',
+    text: '关键推论：同一个 superstep 里的节点互相看不到对方的写入。`agent` 与 `audit` 并行时，`audit` 读不到 `agent` 本轮写的字段，只能读到上一轮的值；两个节点写同一个 last-value 字段会抛 `InvalidUpdateError`（4.2 展开）。'
+  },
   { kind: 'h2', text: '为什么需要显式控制流' },
   {
     kind: 'p',
@@ -246,7 +323,7 @@ const graph = new StateGraph({
   .addEdge('tools', 'agent')
   .compile({ checkpointer: new MemorySaver() })`,
     caption:
-      '`agent` 只负责调模型，`tools` 只负责执行工具，路由函数只读 State。把 `tools → agent` 这条边删掉，图在 tools 之后就没有下一跳了。'
+      '`agent` 只负责调模型，`tools` 只负责执行工具，路由函数只读 State。把 `tools → agent` 这条边删掉，图在 tools 之后就没有下一跳了。纯线性流程可以用 `addSequence` 省掉逐条 `addEdge`；这里保留显式边，是为了让每一跳都可见。'
   },
   {
     kind: 'table',
@@ -274,7 +351,7 @@ const graph = new StateGraph({
     kind: 'note',
     tone: 'warn',
     title: '为什么 `tools` 节点要包一层',
-    text: '`ToolNode` 直接当节点也能跑，但它 `invoke` 的配置类型里没有 graph 的 `context`。示例包一层，把 `runtime.context` 传进去，退款工具的 `admin` 校验才不会失效。另外 `handleToolErrors: false` 让权限错误冒泡，入口才能映射 403；这是 2.3「fail closed」在图里的落点。'
+    text: '`ToolNode` 直接当节点也能跑，但它 `invoke` 的配置类型里没有 graph 的 `context`。示例包一层，把 `runtime.context` 传进去，退款工具的 `admin` 校验才不会失效。另外 `handleToolErrors: false` 让权限错误冒泡，入口才能映射 403；这是 2.3「fail closed」在图里的落点。`createAgent` 内部也是「模型节点 + `ToolNode`」，这里显式挂它，是为了自己控制执行时机与错误策略。'
   },
   {
     kind: 'checklist',
@@ -285,37 +362,27 @@ const graph = new StateGraph({
       '第 8 个 PASS：非 admin 退款时 `permission_denied` 冒泡（4.1 的 `handleToolErrors: false`）',
       '`bun run chat ticket-1001` 需要 `OPENAI_API_KEY`；没有 Key 时只跑 demo',
       '示例依赖 `langchain@1.6.x` / `@langchain/langgraph@1.7.x` / `zod@4.x`',
-      '时间预算：正文约 35 分钟，demo 与 4 道练习约 55 分钟'
+      '时间预算：正文约 38 分钟，demo 与 5 道练习约 52 分钟（职责对照表压缩为清单抵消部分增量）'
     ]
   },
   { kind: 'h2', text: '和 createAgent 的 diff：你接手了哪几件事' },
   {
-    kind: 'table',
-    head: ['职责', 'createAgent v1', 'StateGraph v2'],
-    rows: [
-      [
-        '工具循环',
-        '`agent.invoke` 内部循环',
-        '`tools → agent` 显式边 + 条件边'
-      ],
-      [
-        '消息回填',
-        '框架维护 State.messages',
-        '节点返回 `messages`，reducer 追加'
-      ],
-      ['工具执行', 'ToolNode 自动执行', '自己挂 ToolNode，决定何时执行'],
-      ['退出条件', '模型不再发 tool_calls', '路由函数读最后一条消息'],
-      ['状态', '`checkpointer + thread_id`', '同样需要，且每次节点边界落快照'],
-      [
-        '审批',
-        '`humanInTheLoopMiddleware`',
-        '4.3 加 approval 分支，4.4 接 interrupt'
-      ]
+    kind: 'list',
+    items: [
+      '**循环与退出**：`agent.invoke` 的内部循环变成 `agent → tools → agent` 的显式边；退出条件从「模型不再发 tool_calls」变成路由函数读最后一条消息。',
+      '**消息与工具**：框架维护 `State.messages`、自动执行 `ToolNode`；现在节点返回 `messages`、自己挂 `ToolNode`，并决定何时执行。',
+      '**状态与审批**：`checkpointer + thread_id` 仍然需要，且每个节点边界落快照；审批从中间件变成 4.3 的 approval 分支、4.4 的 `interrupt`。'
     ]
   },
   {
     kind: 'p',
     text: '框架没有消失，只是从「替你决定」变成「按你画的图执行」。模型仍然决定要不要调工具，但「工具结果回来后必须回 agent」「没有 tool_calls 才能结束」这两件事，现在是你的边在保证。'
+  },
+  {
+    kind: 'note',
+    tone: 'info',
+    title: '本篇只讲 Graph API',
+    text: 'LangGraph 还有 Functional API（`entrypoint` / `task`），适合已有过程式代码最小改造；从零画流程仍然用 Graph API。'
   },
   { kind: 'demo', id: 'graph-anatomy' },
   {
@@ -354,13 +421,14 @@ const graph = new StateGraph({
       '`bun run demo` 第 1 个 PASS 打印 `events=agent → tools → agent`',
       '图版 FAQ 回答包含 `3-5 个工作日`，说明 `search_faq` 的结果被回填给模型',
       '在 demo 里删掉 `tools → agent` 回流边后，路径停在 `tools`，不再进入第二轮 agent',
+      '能用自己的话解释 superstep 三阶段，并说明并行节点为什么读不到同轮写入',
       '能说出图四要素分别落在 `state.ts` / `graph.ts` 的哪几行'
     ]
   },
   { kind: 'h2', text: '本讲产出' },
   {
     kind: 'p',
-    text: '带走一个可运行的图版客服 v2 骨架、一张 createAgent 与 StateGraph 的职责对照表、一套图四要素的代码映射。下一篇 4.2 把 State 从两个字段扩到五个字段，讲清 reducer 与节点契约。'
+    text: '带走一个可运行的图版客服 v2 骨架、一张 superstep 三阶段图、一份 createAgent 与 StateGraph 的职责对照清单。下一篇 4.2 把 State 从两个字段扩到五个字段，讲清 reducer 与节点契约。'
   },
   {
     kind: 'exercise',
@@ -409,6 +477,17 @@ const graph = new StateGraph({
           'START → classify → faq/order/refund/human 四个分支；refund → approval → tools/END；所有分支最终回 reply 或 END。',
         solution:
           '路由表至少包含：无 tool_calls → END；refund → approval；steps 超限 → fallback；未知意图 → human。下一讲用 State 承载这些判断。'
+      },
+      {
+        id: 's4-1-e5',
+        level: '改造',
+        question:
+          '把编译后的图打印出来：先用 `drawMermaid()` 看拓扑，再用 `drawMermaidPng()` 落地一张 png；然后删掉 `tools → agent` 边再画一次，指出差异。',
+        hint: '`const drawable = await graph.getGraphAsync()`；png 走 mermaid.ink，需要联网，离线只用 `drawMermaid()`。',
+        answer:
+          '第一张图能看到 agent 与 tools 之间的回流边；删掉后 tools 成为终点，图里不再有回到 agent 的边。',
+        solution:
+          '把两次 `drawMermaid()` 的输出对比一下，比读代码更快定位少画或多画的边；这也是每次改图后的第一道自检。'
       }
     ]
   },
