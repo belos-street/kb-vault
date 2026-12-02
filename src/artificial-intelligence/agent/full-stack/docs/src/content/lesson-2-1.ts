@@ -7,6 +7,35 @@ export const lesson21: Block[] = [
   },
   {
     kind: 'note',
+    tone: 'info',
+    title: '先定位：LangChain 写 Agent，LangGraph 跑 Agent',
+    text: 'LangChain 1.x 把主要入口收敛到 `createAgent`：模型、工具、消息、结构化输出、中间件都在这一层，写 Agent 日常只面对它。Runnable 与 LCEL 仍然在，但退到组合层，不再是主要开发入口。LangGraph 是更底层的编排框架与 Agent Runtime，负责有状态执行、持久化、流式与人工介入；`createAgent` 本身就构建在它之上。'
+  },
+  {
+    kind: 'table',
+    head: ['对比维度', 'LangChain', 'LangGraph'],
+    rows: [
+      ['定位', 'Agent 高层开发框架', '底层编排框架与 Agent Runtime'],
+      ['核心入口', '`createAgent`', '`StateGraph`、节点与边'],
+      [
+        '适用场景',
+        '结构直接的单 Agent 应用',
+        '多阶段流水线、固定审批顺序、长时间运行、人工介入'
+      ],
+      [
+        '流程控制',
+        '循环与消息回填由框架管理',
+        '节点、边、条件分支由代码显式写定'
+      ],
+      ['学习成本', '低：先跑通一个工具循环', '高：先想清 State 与路由']
+    ]
+  },
+  {
+    kind: 'p',
+    text: '判断标准只有一条：控制流能不能交给模型。标准工具循环交给 `createAgent`；需要固定顺序、自定义暂停点或底层状态控制时再引入 LangGraph——那是 4.1 的事，本篇不展开。'
+  },
+  {
+    kind: 'note',
     tone: 'decision',
     title: '先跑通，再拆架构',
     text: '这一篇的目标不是背 `createAgent` 的配置项，而是先用最小配置把 1.4 的客服 Agent v0 跑起来，再回头看框架替你收走了哪几件事。没有跑通之前，不要开始比较抽象。'

@@ -7,6 +7,12 @@ export const lesson41: Block[] = [
   },
   {
     kind: 'note',
+    tone: 'info',
+    title: '先定位：LangGraph 接管的是执行层',
+    text: 'LangChain 负责「写 Agent」：模型封装、工具语义、结构化输出仍在 `createAgent` 那一层；LangGraph 负责「跑 Agent」：节点怎么排、下一步去哪、状态存在哪、中断后怎么续跑。阶段四四篇按结构 → 状态 → 路由 → 恢复推进，本篇只管结构。'
+  },
+  {
+    kind: 'note',
     tone: 'decision',
     title: '先明确：图不是「更高级」，是「更显式」',
     text: '`createAgent` 本身就是 LangGraph 上的一层封装，适合标准工具循环。画图不是为了炫技，而是当你需要固定审批顺序、精确控制每一步、断点恢复时，把控制流从框架内部拿出来。'
