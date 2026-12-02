@@ -1,5 +1,7 @@
 # Kern 修订 TODO（第二轮 review 后）
 
+> ⚠️ **已归档（2026-12-02）**：修订已完成并迁入 `kern`；后续执行见 `kern/docs/upgrade/`。本文件为历史记录，不再维护。
+
 > **状态**：第三轮复核已完成；v0.2a 示例计划待执行
 > **来源**：[review-2026-11-02-round2.md](review-2026-11-02-round2.md)
 > **原则**：按批次独立验收，不跨批混改；每批结束跑 `bun test`、`bun run typecheck`、`git diff --check` 与跨文档 grep。

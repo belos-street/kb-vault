@@ -296,9 +296,9 @@ export const p03 = defineLesson({
         kind: 'annotate',
         focus: 'comprehension',
         level: '强化',
-        question:
-          '用一句英文说明：Why is this book put on the hold shelf?',
-        answer: 'Because four people have requested it, and the next reader is waiting.',
+        question: '用一句英文说明：Why is this book put on the hold shelf?',
+        answer:
+          'Because four people have requested it, and the next reader is waiting.',
         solution:
           '参考答案不唯一。能写出 it has been requested / someone is waiting for it / the next reader 都算对。'
       },

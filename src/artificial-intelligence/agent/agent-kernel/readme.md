@@ -1,5 +1,7 @@
 # Kern — 可插件化 Agent 运行时内核
 
+> ⚠️ **已归档快照（2026-12-02）**：本目录为历史镜像，**停止维护**。项目已迁至独立仓库 **kern**（GitHub: <https://github.com/belos-street/kern>，本地 `D:\code\personal\kern`）——设计文档 `docs/design/`、版本执行计划 `docs/upgrade/`、验证脚本 `demo/`、源码 `src/`。此处仅供 Obsidian / 站点浏览历史，请勿在本副本上修改；评审产物（`review-*.md`）作为历史记录保留于此。
+
 > **Kern**（Kern Agent Runtime）— a minimal, plugin-first agent runtime for TypeScript.
 >
 > 仿 Vite 插件形态的 Agent 基座：内核只保留最小闭环，模型、工具、记忆、沙箱、观测全部插件化
