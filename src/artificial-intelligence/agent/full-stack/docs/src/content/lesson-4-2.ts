@@ -18,7 +18,7 @@ export const lesson42: Block[] = [
       '在 `docs/` 下执行 `cd examples/project-02-v2 && bun install` 已执行',
       '`bun run demo` 8 个 PASS；本篇重点看第 1 个（events 累积）与 `state-reducer` 实验台',
       '没有 Key 也能跑 demo；`bun run chat` 才需要 `OPENAI_API_KEY`',
-      '时间预算：正文约 35 分钟，demo 与 4 道练习约 55 分钟'
+      '时间预算：正文约 41 分钟，demo 与 4 道练习约 49 分钟（手算示例压缩抵消部分增量）'
     ]
   },
   { kind: 'h2', text: '五个字段与四种合并语义' },
@@ -140,6 +140,44 @@ export const CustomerState = new StateSchema({
       { from: 'state', to: 'nodeB', label: 'read' }
     ]
   },
+  { kind: 'h2', text: '入口与出口：input / output schema' },
+  {
+    kind: 'p',
+    text: 'State 是内部数据总线，不代表调用方可以读写全部字段。`StateGraph` 的 `input` / `output` 把「入口收什么、出口回什么」变成契约。'
+  },
+  {
+    kind: 'code',
+    title: 'input / output 契约（片段，未接入 v2 主图）',
+    lang: 'ts',
+    code: String.raw`const GraphInput = new StateSchema({ messages: MessagesValue })
+const GraphOutput = new StateSchema({
+  messages: MessagesValue,
+  approved: z.boolean()
+})
+
+const graph = new StateGraph({
+  state: CustomerState,
+  input: GraphInput,
+  output: GraphOutput
+})`,
+    caption:
+      '入口只收 `messages`，`intent` / `steps` / `events` 留在内部；出口只回 `messages + approved`。v2 的 demo 从 invoke 结果读 `events` / `steps`，启用 output 过滤会把它们滤掉，所以这里只给契约写法，接入前先改 demo 断言。'
+  },
+  {
+    kind: 'table',
+    head: ['输入', '实际行为（1.7.3 实测）'],
+    rows: [
+      ['未声明字段', '静默丢弃，不报错；字段保持默认值'],
+      [
+        '已声明字段类型不符',
+        '抛普通 `Error`：`Validation failed for field "..."`，没有专用错误类'
+      ],
+      [
+        '`messages` 传字符串',
+        '`MessagesValue` 把它强转成一条 `HumanMessage`，不报错'
+      ]
+    ]
+  },
   { kind: 'h2', text: 'reducer：旧值和新值怎么合并' },
   {
     kind: 'p',
@@ -167,8 +205,7 @@ return { events: 'agent' }`,
       '初始 State：`events = []`、`steps = 0`、`messages` 只有 1 条 HumanMessage。agent 节点返回 `{ events: "agent", steps: 1, messages: [ai] }`；tools 节点返回 `{ events: "tools", steps: 1, messages: [tool] }`。',
     steps: [
       '`events`：`[]` 与 `agent` 归并 → `["agent"]`；再与 `tools` 归并 → `["agent", "tools"]`。',
-      '`steps`：last-value，第一次变成 `1`，第二次仍变成 `1`——如果想让两轮相加，必须给 steps 加 reducer。',
-      '`messages`：`MessagesValue` 追加，1 条 → 2 条 → 3 条；节点返回单条也会被包成数组追加。'
+      '`steps` 是 last-value：两次都写 `1`，结果仍是 `1`；`messages` 是 append：1 条 → 2 条 → 3 条，节点返回单条也会被包成数组追加。'
     ],
     answer:
       '同一份 update，不同字段的合并结果完全不同。排障时先看字段有没有 reducer，再看节点返回的是不是「部分状态」。'
@@ -178,6 +215,23 @@ return { events: 'agent' }`,
     tone: 'warn',
     title: 'last-value 不等于「后写赢」',
     text: '两个节点在同一个 superstep 并行写同一个 last-value 字段，框架无法决定顺序，会抛 `InvalidUpdateError`。要让并行写入成立，字段必须有 reducer；`steps` 想被多个节点更新，也要改成 ReducedValue。'
+  },
+  {
+    kind: 'note',
+    tone: 'warn',
+    title: '例外写入：`Overwrite`',
+    text: 'append 字段要整体清空时，不要改 reducer，也不要让节点返回整份 State；用 `Overwrite` 做一次绕过。它是例外，不是第三种合并语义。'
+  },
+  {
+    kind: 'code',
+    title: '清空 events 的一次性写入',
+    lang: 'ts',
+    code: String.raw`import { Overwrite } from '@langchain/langgraph'
+
+// 节点返回：整体替换，不经过 ReducedValue 的 reducer
+return { events: new Overwrite([]) }`,
+    caption:
+      '清空 `messages` 用 `new Overwrite([])` 或 `REMOVE_ALL_MESSAGES`；常规路径仍然走 reducer。'
   },
   { kind: 'demo', id: 'state-reducer' },
   {
@@ -224,7 +278,7 @@ const goodAgent = async (state: typeof CustomerState.State) => {
   return { messages: [response], steps: state.steps + 1, events: 'agent' }
 }`,
     caption:
-      '返回整份 State 会把没改的字段也写回去，多个节点并行时互相覆盖；返回部分更新才能让 channel 正确归并。'
+      '返回整份 State 会把没改的字段也写回去，多个节点并行时互相覆盖；返回部分更新才能让 channel 正确归并。请求级参数（user / role / tenant / 连接）放 `context`，不进 State：否则 checkpoint 膨胀，还会跨会话泄漏。'
   },
   {
     kind: 'code',
@@ -292,7 +346,9 @@ const response = await model.invoke([
       '`bun run demo` 第 1 个 PASS 的 `events=agent → tools → agent`，说明 reducer 在累积',
       '同一 FAQ 请求跑完后 `steps` 为 2，`messages` 至少有 human / ai(tool_calls) / tool / ai 四类消息',
       '把 `messages` 改成 replace 后，第二轮模型看不到第一轮订单号（demo 可直接观察）',
-      '`steps` 保持 last-value 时点「并行写 A+B」，能解释为什么会 `InvalidUpdateError`；改成 sum 后可合并成功'
+      '`steps` 保持 last-value 时点「并行写 A+B」，能解释为什么会 `InvalidUpdateError`；改成 sum 后可合并成功',
+      '能说出 input schema 的三条实测行为：丢弃未声明字段、类型错误文案、`messages` 强转',
+      '能用 `Overwrite` 清空 `events`，并解释它不改变 reducer 的默认语义'
     ]
   },
   { kind: 'h2', text: '本讲产出' },
