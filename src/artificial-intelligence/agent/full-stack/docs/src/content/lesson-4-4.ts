@@ -18,7 +18,7 @@ export const lesson44: Block[] = [
       '在 `docs/` 下执行 `cd examples/project-02-v2 && bun install` 已执行',
       '`bun run demo` 8 个 PASS；本篇重点看第 2 个（approve 恢复）与第 3 个（reject 闭合全部 tool_call）',
       '`bun run chat ticket-1001` 需要 `OPENAI_API_KEY`；没有 Key 只跑 demo',
-      '时间预算：正文约 35 分钟，demo 与 4 道练习约 55 分钟'
+      '时间预算：正文约 40 分钟，demo 与 5 道练习约 50 分钟（子图/并列表压缩抵消）'
     ]
   },
   { kind: 'h2', text: '三个硬前提与一条时间线' },
@@ -140,6 +140,36 @@ export const lesson44: Block[] = [
       { from: 'tools', to: 'final' },
       { from: 'final', to: 'end' }
     ]
+  },
+  { kind: 'h2', text: '什么时候写 checkpoint：durability' },
+  {
+    kind: 'p',
+    text: '`durability` 决定 checkpoint 的写入时机；它不影响 `interrupt` 是否落盘——中断一定会写，变的是中间步骤。'
+  },
+  {
+    kind: 'table',
+    head: ['取值', '写入时机', '代价', '适用'],
+    rows: [
+      [
+        '`sync`',
+        '每个 superstep 开始前同步写',
+        '延迟最高，最安全',
+        '审批、资金类流程'
+      ],
+      ['`async`（默认）', '下一步执行时异步写', '平衡', '常规生产'],
+      [
+        '`exit`',
+        '只在图退出或中断时写',
+        '最快，进程崩溃会丢最后一段',
+        '批处理、可重跑任务'
+      ]
+    ]
+  },
+  {
+    kind: 'note',
+    tone: 'warn',
+    title: '`exit` 会降低回溯粒度',
+    text: '实测同一张三节点图：`exit` 只有 1 条历史检查点，`async` 有 5 条。要做 Time Travel 或逐步回放，用 `async` / `sync`，不要用 `exit`。'
   },
   { kind: 'h2', text: '把 approval 换成 interrupt' },
   {
@@ -280,6 +310,31 @@ console.log(approved.messages.at(-1)?.content)`,
     title: '用 createAgent 就先用中间件',
     text: '两种方案最终都落到 Checkpointer + thread_id。已经在用 `createAgent` 时，优先用 `humanInTheLoopMiddleware`；只有自己画图，才需要裸 `interrupt()`。'
   },
+  {
+    kind: 'note',
+    tone: 'info',
+    title: '调试用静态断点，业务用 interrupt',
+    text: '`interruptBefore` / `interruptAfter` 在节点执行前/后暂停，适合调试与演示。它不返回业务 payload：返回体里的 `__interrupt__` 是空数组 `[]`；恢复用 `invoke(null, config)`，业务暂停必须用 `interrupt()`。'
+  },
+  {
+    kind: 'code',
+    title: '静态断点：在 approval 前暂停',
+    lang: 'ts',
+    code: String.raw`const debugGraph = builder.compile({
+  checkpointer,
+  interruptBefore: ['approval']
+})
+
+await debugGraph.invoke(null, config) // 从断点继续`,
+    caption:
+      '`builder` 指主图的构建器：与生产图共用节点定义，只是换编译参数。静态断点不需要 `Command`；传入 `null` 表示沿用当前 thread 的状态继续跑。'
+  },
+  {
+    kind: 'note',
+    tone: 'info',
+    title: '看历史与回到某一步',
+    text: '`getStateHistory(config)` 返回异步迭代器，每条快照带 `config` 与 `next`；`updateState(config, values, asNode)` 会创建新分支并返回新 config——后续必须用新 config，旧 config 仍指向原检查点。传 `asNode`（如 `"approval"`）表示从该节点出口继续；不传会从节点入口重跑，可能再次 `interrupt`。Replay 会重新执行检查点之后的 LLM 与工具，不是只读缓存。'
+  },
   { kind: 'demo', id: 'checkpoint-resume' },
   {
     kind: 'p',
@@ -288,28 +343,7 @@ console.log(approved.messages.at(-1)?.content)`,
   { kind: 'h2', text: '子图与并行：了解边界即可' },
   {
     kind: 'p',
-    text: '子图是把一张编译好的图当成父图的一个节点，用来做模块化；并行是同一 superstep 里多个节点同时执行。两者都不改变本篇的 State / 路由 / 恢复语义，先知道什么时候用、代价是什么。'
-  },
-  {
-    kind: 'table',
-    head: ['能力', '怎么接', '注意'],
-    rows: [
-      [
-        '子图复用',
-        '`addNode("research", subgraph)`，同名 state key 自动对接',
-        'schema 不同时在节点内手动转换；默认继承父 checkpointer'
-      ],
-      [
-        '静态并行',
-        '一个节点分出多条边，下一 superstep 并行执行',
-        '并行写的字段必须有 reducer，否则 `InvalidUpdateError`'
-      ],
-      [
-        '动态并行',
-        '条件边返回 `Send[]`，按运行时数量 fan-out',
-        '汇总靠 reducer；结果顺序不等于完成顺序'
-      ]
-    ]
+    text: '子图是把一张编译好的图当成父图的一个节点，用来做模块化；并行是同一 superstep 里多个节点同时执行。两者都不改变本篇的 State / 路由 / 恢复语义，先知道什么时候用、代价是什么。子图用 `addNode` 接入，同名 state key 自动对接；静态并行靠一个节点多条出边，动态并行靠条件边返回 `Send[]`，并行写同一字段必须有 reducer。'
   },
   {
     kind: 'code',
@@ -339,13 +373,15 @@ const parent = new StateGraph(ParentState)
       '`bun run demo` 第 2 个 PASS：第一次 invoke 返回 `__interrupt__`，approve 后继续',
       '第 3 个 PASS：reject 后 `events` 不含 `tools`，同一轮所有挂起 `tool_call` 都有 error ToolMessage',
       '`bun run chat ticket-1001` 能在退款时停下来问 `approve refund? (y/n)`，同 thread 恢复',
-      '换一个 `thread_id` 恢复时找不到暂停现场，能解释原因'
+      '换一个 `thread_id` 恢复时找不到暂停现场，能解释原因',
+      '能说出 `sync` / `async` / `exit` 的写入时机，并解释 `exit` 为什么不适合 Time Travel',
+      '能用 `interruptBefore` 在 approval 前暂停，并用 `invoke(null, config)` 继续'
     ]
   },
   { kind: 'h2', text: '本讲产出' },
   {
     kind: 'p',
-    text: '带走一个可暂停、可恢复的退款审批图，一张 checkpoint 时间线，一套「interrupt 前无副作用」的纪律。项目 02 v2 到这里收口：图化、State、路由、恢复四件事都齐了。下一篇进入阶段五，讨论单图不够用时怎么上多 Agent。'
+    text: '带走一个可暂停、可恢复的退款审批图，一张 checkpoint 时间线，一张 durability 档位表，以及「interrupt 前无副作用、Time Travel 不是只读回放」两条纪律。项目 02 v2 到这里收口：图化、State、路由、恢复四件事都齐了。下一篇进入阶段五，讨论单图不够用时怎么上多 Agent。'
   },
   {
     kind: 'exercise',
@@ -393,6 +429,17 @@ const parent = new StateGraph(ParentState)
           'PostgresSaver 存 checkpoint；审批表记录 thread_id / action / 状态；恢复用 Command；副作用加幂等键；超时任务关闭线程；审计日志带 trace_id。',
         solution:
           '不要把审批状态只放在内存或前端；thread_id 必须与业务单号绑定；过期后恢复要返回明确的业务错误，而不是静默新建线程。'
+      },
+      {
+        id: 's4-4-e5',
+        level: '改造',
+        question:
+          '用 `getStateHistory` 找到 approval 暂停前的检查点，用 `updateState` 把 `approved` 改成 false，再从新 config 继续跑；解释为什么必须用返回的新 config。',
+        hint: '`for await` 消费历史；调用 `updateState(target, { approved: false }, "approval")`，再对比返回的 checkpoint_id 与原快照。',
+        answer:
+          '传 `asNode: "approval"` 后新分支的 `next` 为空，图按 `approved=false` 直接收口；不传 `asNode` 会从 approval 入口重跑并再次暂停。旧 config 仍指向原检查点，必须用返回的新 config。',
+        solution:
+          '中断图的历史里，「approval 暂停前」就是那条 `next=["approval"]` 的快照，没有更干净的独立快照；Replay 会重跑后续节点，副作用要幂等。'
       }
     ]
   },
