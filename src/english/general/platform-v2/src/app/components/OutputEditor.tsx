@@ -159,12 +159,12 @@ export function OutputEditor({
               const chosenPattern = chosenPatterns[index]
               const patternKey = savedEntry
                 ? savedEntry.patternKey
-                : chosenPattern ??
+                : (chosenPattern ??
                   (suggestion
                     ? chosen === undefined || chosen === suggestion.tag
                       ? suggestion.patternKey
                       : defaultPatternKeyForTag(chosen)
-                    : undefined)
+                    : undefined))
               const saved = savedEntry !== undefined
 
               return (

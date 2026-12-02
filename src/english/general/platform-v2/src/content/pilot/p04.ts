@@ -341,8 +341,7 @@ export const p04 = defineLesson({
           '划分成分：On windy days, the plants are tied to bamboo sticks.',
         answer:
           'On windy days（时间状语）+ the plants（主语）+ are tied（被动谓语）+ to bamboo sticks（状语）',
-        solution:
-          'are tied 是被动语态；to bamboo sticks 表示绑在哪里，作状语。'
+        solution: 'are tied 是被动语态；to bamboo sticks 表示绑在哪里，作状语。'
       }
     ])
   ]
