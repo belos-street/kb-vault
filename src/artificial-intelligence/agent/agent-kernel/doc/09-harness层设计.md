@@ -1,5 +1,7 @@
 # 09 — Harness 层设计
 
+> ⚠️ **已归档快照（2026-12-02）**：权威源已迁至 [kern 仓库](https://github.com/belos-street/kern)（`docs/design/`），本副本停止维护，仅供浏览历史。
+
 > **状态**：v1 提纲 · 依赖 01-07 定稿，随 v0.2 展开细化
 > **定位**：官方插件集 + preset，把 core 组装成能直接干活的 coding agent
 > **边界**：不是 app（不含 TUI / 前端），不是 core（不含 loop）；CLI 交互层归 examples
@@ -13,7 +15,7 @@
 | --- | --- | --- |
 | 审批暂停 / 恢复 | `RunState.status` + `pendingToolCalls`（PendingCall）+ `pendingApprovals` + `runtime.resume()` | ✅ 协议 v0.1（签名定稿，实现为 no-op 占位），实现 v0.2 |
 | 结果瘦身 / 脱敏 | `transformToolResult` 钩子 | ✅ 协议 v0.1（透传占位），实现 v0.2 |
-| diff / 图片 / 结构化结果 | `ToolResult.content: ContentBlock[]` | ✅ 协议 v0.1（结构已定），实现 v0.2 |
+| diff / 图片 / 结构化结果 | `ToolResult.content: ContentBlock[]` | ✅ 结构草案 v0.1；协议冻结 / 实现 v0.2（diff/image/result_ref 不进 v0.1 冻结面，见 [01 §11](01-总体架构设计.md)） |
 | TUI + telemetry + 日志同时消费 | telemetry / 日志走 `onEvent` 观察钩子 ✅；TUI fork 留 `[v0.3]` | ✅（观察面已定，见 [03](03-插件系统与钩子设计.md)） |
 | 命令在项目目录执行 + 实时输出 | `Sandbox.execCommand` + `cwd` + 流式 stdout → `ctx.emitOutput()` → `tool-output-delta` | ❌ v0.2（已进 [07](07-沙箱与可观测性.md)） |
 | 上下文预算感知 | `Provider.capabilities.contextWindow` | ❌ v0.2（已进 [04](04-模型Provider抽象.md)） |
@@ -42,7 +44,7 @@
 
 **`result_ref` 生命周期（定稿）**：大结果写到 `<tmpdir>/kern-refs/<threadId>/`，`read_result` 凭 opaque ref 回读；TTL 24 小时或 `thread.delete` 时清理。不进仓库目录，避免污染工作区与 git。
 
-**连续失败升级策略**：同一工具对同一目标连续失败 N 次（默认 3）→ 注入纠错提示（含上次完整错误）→ 仍失败 → 按任务标记失败 / 转人工。落点：`transformInput`（注入提示）+ harness 计数器（`metadata['harness:failstreak']`）。
+**连续失败升级策略**：同一工具对同一目标连续失败 N 次（默认 3）→ 注入纠错提示（含上次完整错误）→ 仍失败 → 按任务标记失败 / 转人工。落点：`transformInput`（注入提示）+ harness 计数器（`metadata['plugin:harness']` 内的 `failstreak` 键，遵循 [03 §6](03-插件系统与钩子设计.md) 命名空间约定）。
 
 ### 2.3 权限与审批
 
@@ -137,7 +139,7 @@ for await (const e of agent.stream({ threadId, input })) { ... }
 | `expect` | `finalDiff` / `exitCode` / `answerContains` / `unchangedFiles` / `removedPaths` / `errorCode` / `eventOrder`，至少一项 |
 | `budget` | maxTurns / maxInputTokens / maxOutputTokens / maxWallTimeMs |
 | `killPoints` | `after-③` / `after-④a` / `after-④b` / `after-approval-decision` / `consumer-break` |
-| `invariants` | 四项必填：`tool-use-pairing`、`tool-event-pairing`、`seq-monotonic`、`pending-empty-at-terminal` |
+| `invariants` | 四项必填：`tool-use-pairing`、`tool-event-pairing`、`seq-monotonic`、`pending-empty-at-terminal`（`consumer-break` 的配对由 runtime 合成事件满足、`seq-monotonic` 指跨流不重复，见 [02 §3.2](02-核心循环与事件系统.md)） |
 
 字段权威定义在独立 kern 仓库的 `spikes/fixtures/manifests/task-manifest.schema.json`，机械校验由 `spikes/src/run-task.ts` 执行（已随 spike 迁至 `D:\code\personal\kern\spikes`；`bun test` 内跑 T1–T5 的 manifest + fixture 前置条件）。
 

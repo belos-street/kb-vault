@@ -1,5 +1,7 @@
 # 04 — 模型 Provider 抽象
 
+> ⚠️ **已归档快照（2026-12-02）**：权威源已迁至 [kern 仓库](https://github.com/belos-street/kern)（`docs/design/`），本副本停止维护，仅供浏览历史。
+
 > **状态**：v2 · 已吸收第一轮评审 · 随 v0.1 实现迭代
 > **关联**：[01-总体架构设计](01-总体架构设计.md)（错误模型） · [02-核心循环与事件系统](02-核心循环与事件系统.md) · [03-插件系统与钩子设计](03-插件系统与钩子设计.md)
 
@@ -99,8 +101,8 @@ type FinishReason =
 两条关键决策：
 
 - **tool-call 的增量聚合在 Provider 内完成**。SSE 里工具调用参数是分片 JSON（`arguments` 逐段到达），内核不应感知传输细节——内核只见完整 `ToolCall`
-- **`tool-call-started` 独立成事件**：UI（TUI）在参数流完之前就能显示「正在读文件…」，这是 coding agent 体验的关键；没有它只能等参数全部聚合
-- 02 事件层的 `tool-call-started` 与本 chunk 同形，只带 `toolCallId` + `name`；完整 `ToolCall` 只在 `tool-call` / `tool-call-completed` 出现
+- **`tool-call-started` chunk 独立产出**：模型流阶段 UI 在参数流完之前就能显示「正在读文件…」，这是 coding agent 体验的关键；没有它只能等参数全部聚合（此为 **chunk 级**早提示，出站 agent event 规则见下条）
+- **chunk `tool-call-started` ≠ agent event `tool-call-started`（同名异义，M-02）**：本 chunk 处于模型流阶段（参数未完），**loop 不得把它转发为 [02](02-核心循环与事件系统.md) 的 agent event**——agent event 的 `tool-call-started` 只在工具真正 execute 时发、审批挂起不发；直接转发会破坏「挂起不发 started」的配对规则。UI 早提示如需保留为出站事件，v0.2 另立类型（如 `tool-call-pending`），不复用 `tool-call-started`。完整 `ToolCall` 只在 `tool-call` / `tool-call-completed` 出现
 
 ### finishReason 映射规则
 
