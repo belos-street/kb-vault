@@ -18,7 +18,7 @@ export const lesson43: Block[] = [
       '在 `docs/` 下执行 `cd examples/project-02-v2 && bun install` 已执行',
       '`bun run demo` 8 个 PASS；本篇重点看「业务上限截断」「同一 thread 计数器重置」与「两轮工具后正常回答」三条',
       '`graph-router` 实验台能关业务计数器、调 `recursionLimit`',
-      '时间预算：正文约 35 分钟，demo 与 4 道练习约 55 分钟'
+      '时间预算：正文约 41 分钟，demo 与 4 道练习约 49 分钟（两张表并存，净增约 6 分钟）'
     ]
   },
   { kind: 'h2', text: '两种路由：条件边与 Command' },
@@ -203,6 +203,36 @@ graph
       }
     ]
   },
+  {
+    kind: 'p',
+    text: '换个视角：`Command` 与条件边都是「路由写法」，而图里的边本身有六类。先把边的语义分清，再选写法。'
+  },
+  {
+    kind: 'table',
+    head: ['边的类型', '写法', '语义'],
+    rows: [
+      ['普通边', '`addEdge(a, b)`', 'a 完成后固定去 b'],
+      [
+        '条件边',
+        '`addConditionalEdges(a, router, [...])`',
+        'router 读 State，返回下一个节点'
+      ],
+      ['入口点', '`addEdge(START, a)`', '图从 a 开始，本质是 START 的普通边'],
+      [
+        '条件入口点',
+        '`addConditionalEdges(START, router)`',
+        '先路由，再决定首个节点'
+      ],
+      ['终止边', '`addEdge(a, END)`', 'a 完成后结束当前路径'],
+      ['条件终止点', 'router 返回 `END`', '由路由决定继续还是结束']
+    ]
+  },
+  {
+    kind: 'note',
+    tone: 'tip',
+    title: '边写清楚，图才读得懂',
+    text: '同一个节点尽量只用一种路由机制，不要普通边与 `Command` 混用；指向 `END` 的边建议显式写出来，渲染与排障都更直观。需要按运行时数量动态扇出时用 `Send`，本篇不展开，见 4.4 的并行表与 5.2。'
+  },
   { kind: 'h2', text: '循环的三层刹车' },
   {
     kind: 'p',
@@ -300,6 +330,12 @@ try {
     tone: 'warn',
     title: '为什么不能只靠 recursionLimit',
     text: '它抛的是异常，不是业务结果；到达上限时用户已经等了很多轮、token 也烧掉了。业务计数器负责「正常地停」，`recursionLimit` 只负责「异常地停」。'
+  },
+  {
+    kind: 'note',
+    tone: 'info',
+    title: '节点级容错不止 recursionLimit',
+    text: '单个节点还可以在 `addNode` 第三参配 `retryPolicy`（`maxAttempts`、退避与抖动）、`timeout`、`errorHandler`；执行顺序是「超时 / 异常 → 重试 → errorHandler → 抛出」。全图默认值用 `setNodeDefaults` 统一设置。策略怎么选留给 5.3。'
   },
   { kind: 'demo', id: 'graph-router' },
   {
