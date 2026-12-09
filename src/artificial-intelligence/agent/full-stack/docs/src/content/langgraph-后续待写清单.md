@@ -2,7 +2,7 @@
 
 > 用途：`langgraph-尚硅谷借鉴建议.md` 里尚未落地的内容，按这份清单逐项写进对应讲义，避免下次开写阶段五 / 七 / 八时漏掉。
 > 基线：`@langchain/langgraph@1.7.3`（`examples/*/node_modules`）；API 结论以 d.ts 与 `examples/project-02-v1` 实跑为准。
-> 状态：4.1–4.4 已全部落地，本清单只剩跨阶段的三项 + 五个钩子。
+> 状态：4.1–4.4、5.1–5.3 已全部落地；本清单只剩 8.2 的 `stream_mode` 全量与四个跨阶段钩子。
 
 ---
 
@@ -15,10 +15,13 @@
 | 4.2 | input / output 契约与三条实测行为、`Overwrite`、context 与 State 边界 |
 | 4.3 | 六类边分类表、节点容错 note、`Send` 指向 |
 | 4.4 | `durability` 三档、静态断点、Time Travel（含 `asNode`）、子图 / 并列表压缩 |
+| 5.1 | 六模式对照表（含「最少能力」与「不该用」）、三拓扑表、上下文隔离、拓扑选型四问 |
+| 5.2 | `Send` 五机制、私有 state / 主 State 边界、reducer vs reduce、冲突处理、子图 input/output 收窄 |
+| 5.3 | `retryPolicy` 字段与默认值、`runTimeout` / `idleTimeout`、`errorHandler`、Fallback 链、限流、updates 排障 |
 
 ---
 
-## 1. 5.1 多 Agent 拓扑与选型：设计模式对照表
+## 1. 5.1 多 Agent 拓扑与选型：设计模式对照表（已落地）
 
 - **来源**：尚硅谷 05 的 13.2（Prompt Chaining / Parallelization / Routing / Orchestrator-worker / Evaluator-optimizer / Agent）
 - **落点**：5.1 开头，一张表；不单独成篇
@@ -42,7 +45,7 @@
 
 ---
 
-## 2. 5.2 任务分解、上下文传递与结果聚合：`Send` 动态扇出
+## 2. 5.2 任务分解、上下文传递与结果聚合：`Send` 动态扇出（已落地）
 
 - **来源**：尚硅谷 02 的 4.2.2 / 4.3、05 的 13.2.4
 - **落点**：5.2「结果聚合」一节；4.3 / 4.4 只保留指向
@@ -103,7 +106,7 @@ graph.addConditionalEdges('plan', fanOut, ['worker'])
 
 | 钩子 | 归属 | 说明 |
 |---|---|---|
-| 节点重试 / 超时 / errorHandler 细节 | 5.3 | 4.3 只留一条 note，5.3 要接住 `retryPolicy` 字段、执行顺序与策略选择 |
+| 节点重试 / 超时 / errorHandler 细节 | 5.3（已落地） | 5.3 已写 `retryPolicy` 字段、执行顺序与策略选择 |
 | Evaluator-optimizer / Self-RAG | 7.1 | 5.1 的设计模式表指向这里；必须写 `recursionLimit` 与评分退出条件 |
 | 长期记忆 `Store` / `runtime.store` | 9.4 | 4.x 不引入；5.x 需要跨会话偏好时再上 |
 | 跨进程 checkpointer | 9.3 | 4.4 只讲 `MemorySaver`；`PostgresSaver` 与容器部署归 9.3 |
@@ -124,8 +127,8 @@ graph.addConditionalEdges('plan', fanOut, ['worker'])
 
 ## 6. 写作顺序与完成标准
 
-1. 5.1 设计模式表（最轻，先建立全局图）
-2. 5.2 `Send` 扇出 + 聚合（5.1 的下钻）
+1. ~~5.1 设计模式表（最轻，先建立全局图）~~ 已落地
+2. ~~5.2 `Send` 扇出 + 聚合（5.1 的下钻）~~ 已落地
 3. 8.2 `stream_mode` 与 SSE 映射
 
 每篇完成标准：可运行片段 / demo、至少 3 条断言、checklist 与正文预算一致（正文 + demo/练习 = 90 分钟）；新增 API 先写一条断言再进正文。

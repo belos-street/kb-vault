@@ -548,35 +548,97 @@ export const chapters: Chapter[] = [
     title: '多 Agent 协作',
     goal: '单图不够用时才上多 Agent：先学拓扑与边界，再学分解与容错。',
     lessons: [
-      pending({
+      lesson({
         id: 's5-1',
         number: '5.1',
         title: '多 Agent 拓扑与选型',
         tagline: 'Supervisor / Hierarchical / Peer-to-Peer，以及什么时候不该用。',
         depth: '精讲',
-        points: ['三种拓扑', '上下文隔离', '不该用多 Agent 的场景'],
+        points: [
+          '六种设计模式',
+          'Supervisor / Hierarchical / Peer-to-Peer',
+          '上下文隔离',
+          '不该用多 Agent 的场景',
+          '拓扑选型四问'
+        ],
+        live: true,
         variable: '多 Agent 拓扑',
-        unchanged: '不改单 Agent 业务'
+        unchanged: '不改单 Agent 业务',
+        artifact: '主管 + 专家 + 并行子图的可运行骨架（project-04 demo 1–3）',
+        assertions: [
+          '单任务时 `events` 为 supervisor → sqlAgent → visualize → synthesize',
+          '多任务时主管把任务交给 analysisTeam，3 个 worker 各执行一次',
+          'worker 的私有 state 只有 task 与 index'
+        ],
+        interview: [
+          '多 Agent 有哪些拓扑',
+          '上下文怎么隔离',
+          '什么时候不该用多 Agent',
+          '多 Agent 的失败面为什么更大'
+        ]
       }),
-      pending({
+      lesson({
         id: 's5-2',
         number: '5.2',
         title: '任务分解、上下文传递与结果聚合',
-        tagline: '子任务 Schema、上下文裁剪、结果合并、冲突处理。',
+        tagline: '`Send` 动态扇出、reducer 汇总、顺序与冲突处理。',
         depth: '精讲',
-        points: ['子任务 Schema', '上下文裁剪', '结果合并', '冲突处理'],
+        points: [
+          '子任务 Schema',
+          '`Send` 动态扇出',
+          '私有 state 与主 State 边界',
+          'reducer 汇总',
+          'reduce 节点排序',
+          '冲突处理'
+        ],
+        live: true,
         variable: '任务分解',
-        unchanged: '不引入容错'
+        unchanged: '不引入容错',
+        artifact: '`Send` 扇出 + reducer 汇总的 map-reduce 骨架（project-04 demo 3–5）',
+        assertions: [
+          '3 个任务在同一 superstep 并行执行，worker 调用 3 次',
+          'reducer 汇总出 3 条 findings',
+          '两组不同延迟下 ordered 都按 t1,t2,t3 排序',
+          '并行写同一 last-value 字段抛 `InvalidUpdateError`'
+        ],
+        interview: [
+          '子 Agent 之间怎么传上下文',
+          '多个子任务的结果怎么汇总',
+          'Send 和普通并行边有什么区别',
+          '为什么并行图容易出 InvalidUpdateError'
+        ]
       }),
-      pending({
+      lesson({
         id: 's5-3',
         number: '5.3',
         title: '容错、降级与调试',
-        tagline: '限流、超时、Fallback 模型链、Trace 定位失败节点。',
+        tagline: '`retryPolicy`、超时、`errorHandler`、Fallback 链与节点定位。',
         depth: '精讲',
-        points: ['限流', '超时', 'Fallback 链', '失败节点定位'],
+        points: [
+          '`retryPolicy` 字段与默认值',
+          '`runTimeout` / `idleTimeout`',
+          '`errorHandler` 与补偿',
+          'Fallback 模型链',
+          '限流',
+          'trace 定位失败节点'
+        ],
+        live: true,
         variable: '多 Agent 容错',
-        unchanged: '不引入基础设施'
+        unchanged: '不引入基础设施',
+        artifact: '重试 / 超时 / 降级 / Fallback 配置（project-04 demo 6–10）',
+        assertions: [
+          '瞬时错误在 `maxAttempts=3` 下第 3 次成功',
+          '永久失败重试耗尽后 `errorHandler` 写降级结果，整图完成',
+          '慢节点抛 `NodeTimeoutError`，`node=slow` / `kind=run`',
+          '主模型 429 时 `withFallbacks` 切到备用模型',
+          '`streamMode: updates` 按节点顺序输出 supervisor → analysisTeam → visualize → synthesize'
+        ],
+        interview: [
+          'LLM 调用失败怎么兜底',
+          '怎么定位哪个 Agent 出错',
+          '`maxAttempts` 是重试次数吗',
+          '为什么 401 不该重试'
+        ]
       })
     ]
   },
