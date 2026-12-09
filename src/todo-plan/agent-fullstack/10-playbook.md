@@ -11,7 +11,7 @@
 | 12-01 | 盘点现有资产：`handcrafted`、`agent-kernel`、`rag-algorithms` 哪些能跑、哪些只是文档 | 「可讲 / 不可讲」清单 |
 | 12-02 | 账号与预算：模型 API Key（主 + 兜底各一）、Langfuse、VPS、域名、GitHub 仓库 | 账号表，Key 进 `.env` 不进仓库 |
 | 12-03 | 本地环境：Bun、Docker Desktop、Postgres 容器、编辑器插件、lint / format 配置 | `bun -v`、`docker run hello-world` 都通 |
-| 12-04 | 简历初稿 v0：写 6 条（基建 3 + 项目 2 + 安全 1），Leader 版与高级版各一份 | 简历 v0 ×2 |
+| 12-04 | 简历初稿 v0：写 6 条（基建 3 + 项目 2 + 安全 1），Leader 版与高级版各一份；顺手填履历素材库 | 简历 v0 ×2 + 素材库初版 |
 | 12-05 | 目标 JD 采集 20 条，做关键词频次表，标出「没做过」的词 | 关键词频次表 |
 | 12-06 | 主项目立项一页纸：定位、P0/P1/P2、六条验收，然后休息 | 立项文档 |
 
