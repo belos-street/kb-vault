@@ -7,7 +7,9 @@ const createHighlighter = createBundledHighlighter({
     ts: () => import('@shikijs/langs/typescript'),
     tsx: () => import('@shikijs/langs/tsx'),
     json: () => import('@shikijs/langs/json'),
-    bash: () => import('@shikijs/langs/bash')
+    bash: () => import('@shikijs/langs/bash'),
+    sql: () => import('@shikijs/langs/sql'),
+    cypher: () => import('@shikijs/langs/cypher')
   },
   themes: {
     'github-dark-default': () => import('@shikijs/themes/github-dark-default')
@@ -24,7 +26,7 @@ function getHighlighter(): Promise<HighlighterInstance> {
   if (!highlighterPromise) {
     highlighterPromise = createHighlighter({
       themes: ['github-dark-default'],
-      langs: ['ts', 'tsx', 'json', 'bash']
+      langs: ['ts', 'tsx', 'json', 'bash', 'sql', 'cypher']
     })
   }
   return highlighterPromise
