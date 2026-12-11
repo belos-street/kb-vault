@@ -35,10 +35,17 @@ const EXPECTED_LIVE_IDS = [
   's4-4',
   's5-1',
   's5-2',
-  's5-3'
+  's5-3',
+  's6-1',
+  's6-2',
+  's6-3',
+  's6-4',
+  's6-5',
+  's6-6',
+  's6-7'
 ]
-const EXPECTED_DEPTH_COUNTS = { 精讲: 35, 速过: 13, 引子: 3 }
-const EXPECTED_MINUTES = 3600
+const EXPECTED_DEPTH_COUNTS = { 精讲: 35, 速过: 14, 引子: 2 }
+const EXPECTED_MINUTES = 3610
 
 const errors: string[] = []
 

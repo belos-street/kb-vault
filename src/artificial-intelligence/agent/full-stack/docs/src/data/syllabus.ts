@@ -1,4 +1,4 @@
-import type { Chapter, LessonMeta } from './types.ts'
+﻿import type { Chapter, LessonMeta } from './types.ts'
 
 function lesson(
   input: Omit<LessonMeta, 'minutes'> & { minutes?: number }
@@ -648,7 +648,7 @@ export const chapters: Chapter[] = [
     title: '检索工程（生产检索栈）',
     goal: '把 50 行检索逐级换成生产组件，Retriever 接口不变。',
     lessons: [
-      pending({
+      lesson({
         id: 's6-1',
         number: '6.1',
         title: '向量库入门：pgvector / Qdrant',
@@ -662,20 +662,47 @@ export const chapters: Chapter[] = [
           '元数据过滤',
           'upsert'
         ],
+        live: true,
         variable: '向量库',
-        unchanged: '不改 Retriever 接口'
+        unchanged: '不改 Retriever 接口',
+        artifact: 'VectorStore 契约 + pgvector DDL / Qdrant collection + 三家选型表',
+        assertions: [
+          '第 1 条 PASS：快照店还原后 chunks=36，top-1 仍是 d-refund-timing',
+          '第 2 条 PASS：同一批块写 3 次，chunks 仍为 36',
+          '第 3 条 PASS：docType=invoice 只返回 d-invoice-*，acme 查询不含 g-*'
+        ],
+        interview: [
+          '向量库怎么选',
+          'pgvector 的适用边界',
+          'RAG 技术栈怎么选',
+          '为什么过滤要下推'
+        ]
       }),
-      pending({
+      lesson({
         id: 's6-2',
         number: '6.2',
         title: 'Milvus 索引调优与最小架构',
         tagline: 'HNSW / IVF 参数、过滤下推、segment 最小模型。',
         depth: '精讲',
         points: ['HNSW / IVF', '过滤下推', 'segment 最小模型'],
+        live: true,
         variable: 'Milvus 调优',
-        unchanged: '不展开分层架构'
+        unchanged: '不展开分层架构',
+        artifact: 'HNSW / IVF / PQ 参数表 + 过滤下推对照 + Milvus 容量估算',
+        assertions: [
+          '第 4 条 PASS：globex 下推返回 2 条，后置过滤 0 条',
+          '第 5 条 PASS：cosine 与归一化 dot 同序；维度不符抛错',
+          '第 6 条 PASS：未声明过滤字段抛 UnknownFilterError',
+          '能算出 100 万块 × 1536 维的原始向量内存'
+        ],
+        interview: [
+          'HNSW 参数怎么调',
+          'ef 和 k 是什么关系',
+          '为什么过滤要下推',
+          'IVF 的 nlist / nprobe 怎么定'
+        ]
       }),
-      pending({
+      lesson({
         id: 's6-3',
         number: '6.3',
         title: '混合召回：BM25 + 向量 + RRF',
@@ -687,30 +714,77 @@ export const chapters: Chapter[] = [
           '三路以上怎么扩展',
           '什么时候不值得混合'
         ],
+        live: true,
         variable: '混合召回',
-        unchanged: '不改向量库'
+        unchanged: '不改向量库',
+        artifact: 'ES mapping + RRF 实现 + 三路扩展清单',
+        assertions: [
+          '第 7 条 PASS：vector top1=d-logi-sla，hybrid top1=d-order-query',
+          '第 8 条 PASS：RRF 融合顺序为 x1,x3,x2',
+          '第 9 条 PASS：BM25 与向量都不跨租户',
+          'bun run eval 的 recall@5 保持 1.000'
+        ],
+        interview: [
+          '有了向量为什么还要 BM25',
+          '双路召回怎么融合',
+          'RRF 的 k 是什么',
+          '三路以上怎么扩展'
+        ]
       }),
-      pending({
+      lesson({
         id: 's6-4',
         number: '6.4',
         title: '重排与查询改写',
         tagline: 'cross-encoder rerank、HyDE、多查询、成本权衡。',
         depth: '精讲',
         points: ['rerank', 'HyDE', '多查询', '成本权衡'],
+        live: true,
         variable: '重排与改写',
-        unchanged: '不引入图谱'
+        unchanged: '不引入图谱',
+        artifact: 'rerank 预算封装 + 多查询改写 + 工序预算表',
+        assertions: [
+          '第 10 条 PASS：rerank 前 top1=generic，后 exact',
+          '第 11 条 PASS：零命中 query 改写后召回 5 条',
+          '第 12 条 PASS：rerank input=20，超时回退首轮排序',
+          '能手算 rerank 前后 MRR 的变化'
+        ],
+        interview: [
+          'rerank 为什么有效',
+          'rerank 和召回的关系',
+          '什么时候不值得 rerank',
+          'HyDE 的原理与风险'
+        ]
       }),
-      pending({
+      lesson({
         id: 's6-5',
         number: '6.5',
         title: 'GraphRAG 与知识图谱',
         tagline: 'Neo4j 与 Cypher 最小集、Local / Global、何时值得上图谱。',
-        depth: '引子',
-        points: ['Neo4j 最小集', 'Local / Global', '适用场景'],
+        depth: '速过',
+        points: [
+          '业务本体建模（实体 / 关系 / 属性 / 约束）',
+          '规则与风险边界',
+          'Neo4j 最小集',
+          'Local / Global',
+          '适用场景'
+        ],
+        live: true,
         variable: '图谱',
-        unchanged: '不展开图算法'
+        unchanged: '不展开图算法',
+        artifact: '四步本体 + 两跳 Cypher + 扩展纪律（限深 / 限量 / 同过滤）',
+        assertions: [
+          '第 13 条 PASS：无图 top-2 不含账号找回，有图补上且 source=graph',
+          '第 14 条 PASS：跨租户边不生效；无关系时结果与不扩展一致',
+          '能写出带租户过滤与 LIMIT 的两跳 Cypher'
+        ],
+        interview: [
+          'GraphRAG 适合什么场景',
+          '业务本体怎么建模',
+          '规则与风险边界怎么表达',
+          'GraphRAG 和向量检索怎么配合'
+        ]
       }),
-      pending({
+      lesson({
         id: 's6-6',
         number: '6.6',
         title: '文档解析、切分与异步入库',
@@ -722,10 +796,24 @@ export const chapters: Chapter[] = [
           'IndexJob',
           '幂等与失败重试'
         ],
+        live: true,
         variable: '入库流水线',
-        unchanged: '不引入 MQ / 对象存储'
+        unchanged: '不引入 MQ / 对象存储',
+        artifact: '切分配置 + index_jobs DDL + 幂等入库与死信',
+        assertions: [
+          '第 15 条 PASS：同一文档两次切分块数与 token 估算一致',
+          '第 16 条 PASS：同一租户内同一内容重复提交 skipped=true，块数不变',
+          '第 17 条 PASS：一次失败后重试成功，永久失败进死信',
+          '能算出 10 万字符文档在 500 / 80 参数下的块数'
+        ],
+        interview: [
+          '文档更新怎么保证一致性',
+          '异步入库怎么防重复',
+          '切分器怎么选',
+          '为什么要 parent-child'
+        ]
       }),
-      pending({
+      lesson({
         id: 's6-7',
         number: '6.7',
         title: '文档治理：审核、RBAC 与版本',
@@ -738,8 +826,22 @@ export const chapters: Chapter[] = [
           '版本与生命周期',
           '项目 05 客服知识库 v1 收口'
         ],
+        live: true,
         variable: '治理',
-        unchanged: '不展开认证协议'
+        unchanged: '不展开认证协议',
+        artifact: '状态机 + RBAC 过滤 + 项目 05 30 分钟验收脚本',
+        assertions: [
+          '第 18 条 PASS：draft → publish 抛错，合法链路可走通',
+          '第 19 条 PASS：agent 不可见 admin-only；editor 可见草稿；不跨租户',
+          '第 20 条 PASS：v2 后回滚 v1，文本与块数回退',
+          '第 21 条 PASS：recall@5=1.000、引用命中 0.889、泄漏 0'
+        ],
+        interview: [
+          '权限怎么落到检索',
+          '文档生命周期怎么管',
+          '项目 05 客服知识库 v1 怎么验收',
+          '为什么要版本回滚'
+        ]
       })
     ]
   },
