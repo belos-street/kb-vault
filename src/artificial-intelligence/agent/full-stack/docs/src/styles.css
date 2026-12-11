@@ -3312,8 +3312,9 @@ code {
   .tool-grid,
   .output-grid,
   .retrieval-grid,
-  .retrieval-results {
-    grid-template-columns: minmax(0, 1fr);
+  .retrieval-results,
+  .fusion-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 
   .demo-field-wide {

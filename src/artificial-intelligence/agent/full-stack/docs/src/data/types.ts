@@ -36,7 +36,9 @@ export const demoIds = [
   'graph-anatomy',
   'state-reducer',
   'graph-router',
-  'checkpoint-resume'
+  'checkpoint-resume',
+  'index-tuning',
+  'hybrid-fusion'
 ] as const
 
 export type DemoId = (typeof demoIds)[number]

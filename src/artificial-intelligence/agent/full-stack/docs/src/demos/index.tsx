@@ -6,6 +6,8 @@ import { ContextWindowDemo } from './context-window.tsx'
 import { FrameworkRewriteDemo } from './framework-rewrite.tsx'
 import { GraphAnatomyDemo } from './graph-anatomy.tsx'
 import { GraphRouterDemo } from './graph-router.tsx'
+import { HybridFusionDemo } from './hybrid-fusion.tsx'
+import { IndexTuningDemo } from './index-tuning.tsx'
 import { MemoryLifecycleDemo } from './memory-lifecycle.tsx'
 import { MessageRolesDemo } from './message-roles.tsx'
 import { MessageTraceDemo } from './message-trace.tsx'
@@ -71,5 +73,9 @@ export function Demo({ id }: { id: DemoId }) {
       return <GraphRouterDemo />
     case 'checkpoint-resume':
       return <CheckpointResumeDemo />
+    case 'index-tuning':
+      return <IndexTuningDemo />
+    case 'hybrid-fusion':
+      return <HybridFusionDemo />
   }
 }
